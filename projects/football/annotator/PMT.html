@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Perspective Media Analysis</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #0a0a0c; }
+        .controls-container { scrollbar-width: thin; scrollbar-color: #4a5568 #1a1a1e; }
+        canvas { cursor: crosshair; touch-action: none; background: #111; }
+        .tool-btn { transition: all 0.2s ease-in-out; }
+        .tool-btn.active { background-color: #4f46e5; color: white; box-shadow: 0 0 12px rgba(79, 70, 229, 0.4); }
+        .tool-btn:disabled { opacity: 0.25; cursor: not-allowed; }
+        .media-strip::-webkit-scrollbar { height: 4px; }
+        .media-strip::-webkit-scrollbar-thumb { background: #4a5568; border-radius: 10px; }
+        #video-timeline::-webkit-slider-thumb, 
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 14px; width: 14px;
+            border-radius: 50%; background: #4f46e5; cursor: pointer;
+        }
+        input[type=range] { -webkit-appearance: none; background: #374151; border-radius: 8px; }
+        .remove-media-btn { opacity: 0; transition: opacity 0.2s; }
+        .media-thumb-container:hover .remove-media-btn { opacity: 1; }
+        .timestamp-badge {
+            position: absolute; bottom: 4px; right: 4px;
+            background: rgba(0,0,0,0.8); padding: 2px 4px;
+            border-radius: 3px; font-size: 9px; color: #818cf8;
+        }
+    </style>
+</head>
+<body class="text-white flex flex-col h-screen overflow-hidden">
+
+    <!-- Header Bar -->
+    <header class="h-14 border-b border-gray-800 bg-gray-900 flex items-center justify-between px-4 flex-shrink-0">
+        <div class="flex items-center space-x-3">
+            <h1 class="text-lg font-bold text-indigo-400">Perspective Suite</h1>
+            <div id="instruction-text" class="text-[10px] bg-gray-800 px-2 py-1 rounded text-gray-400 uppercase tracking-widest font-bold">1. Import & Place Anchors</div>
+        </div>
+        <div class="flex items-center space-x-4">
+            <div class="text-[10px] text-gray-500 uppercase font-bold mr-2">Wheel to Zoom • Mid-Click to Pan</div>
+            <label for="media-upload" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs px-4 py-2 rounded-md font-bold cursor-pointer transition-all">
+                IMPORT MEDIA
+            </label>
+            <input type="file" id="media-upload" class="hidden" multiple accept="image/*,video/*">
+        </div>
+    </header>
+
+    <div class="flex flex-grow overflow-hidden">
+        <!-- Sidebar -->
+        <aside class="w-64 bg-gray-900 border-r border-gray-800 p-4 flex flex-col space-y-6 overflow-y-auto controls-container">
+            <section>
+                <h3 class="text-[10px] font-bold uppercase tracking-widest text-gray-500 mb-3">Setup & Utilities</h3>
+                <div class="grid grid-cols-2 gap-2 mb-3">
+                    <button id="anchor-tool" class="tool-btn active flex flex-col items-center p-2 rounded-lg bg-gray-800 border border-gray-700">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+                        <span class="text-[9px] mt-1">Anchors</span>
+                    </button>
+                    <button id="select-tool" class="tool-btn flex flex-col items-center p-2 rounded-lg bg-gray-800 border border-gray-700" disabled>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 3 7.07 16.97 2.51-7.39 7.39-2.51L3 3z"/></svg>
+                        <span class="text-[9px] mt-1">Select</span>
+                    </button>
+                    <button id="marker-tool" class="tool-btn flex flex-col items-center p-2 rounded-lg bg-gray-800 border border-gray-700" disabled>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/></svg>
+                        <span class="text-[9px] mt-1">Marker</span>
+                    </button>
+                    <button id="pointer-tool" class="tool-btn flex flex-col items-center p-2 rounded-lg bg-gray-800 border border-gray-700" disabled>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>
+                        <span class="text-[9px] mt-1">Pointer</span>
+                    </button>
+                </div>
+                <div class="mt-2">
+                    <label class="text-[11px] text-gray-400 block mb-2">Marker/Pointer Size (<span id="marker-size-value">25</span>px)</label>
+                    <input type="range" id="marker-size-slider" min="5" max="100" value="25" class="w-full h-1.5 cursor-pointer">
+                </div>
+            </section>
+
+            <section>
+                <h3 class="text-[10px] font-bold uppercase tracking-widest text-gray-500 mb-3">Drawing</h3>
+                <div class="grid grid-cols-3 gap-2">
+                    <button id="line-tool" class="tool-btn flex flex-col items-center p-2 rounded-lg bg-gray-800 border border-gray-700" disabled>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                        <span class="text-[9px] mt-1">Line</span>
+                    </button>
+                    <button id="arrow-tool" class="tool-btn flex flex-col items-center p-2 rounded-lg bg-gray-800 border border-gray-700" disabled>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                        <span class="text-[9px] mt-1">Arrow</span>
+                    </button>
+                    <button id="rect-tool" class="tool-btn flex flex-col items-center p-2 rounded-lg bg-gray-800 border border-gray-700" disabled>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/></svg>
+                        <span class="text-[9px] mt-1">Rect</span>
+                    </button>
+                    <button id="ellipse-tool" class="tool-btn flex flex-col items-center p-2 rounded-lg bg-gray-800 border border-gray-700" disabled>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/></svg>
+                        <span class="text-[9px] mt-1">Circle</span>
+                    </button>
+                    <button id="triangle-tool" class="tool-btn flex flex-col items-center p-2 rounded-lg bg-gray-800 border border-gray-700" disabled>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3L2 21h20L12 3z"/></svg>
+                        <span class="text-[9px] mt-1">Tri</span>
+                    </button>
+                </div>
+            </section>
+
+            <section class="space-y-4 pt-4 border-t border-gray-800">
+                <div class="flex items-center justify-between">
+                    <label class="text-[11px] text-gray-400">Show Anchors</label>
+                    <input type="checkbox" id="toggle-anchors" class="h-4 w-4 rounded border-gray-700 bg-gray-800 text-indigo-600 focus:ring-0" checked>
+                </div>
+                <div class="flex items-center justify-between">
+                    <label class="text-[11px] text-gray-400">Show Plane</label>
+                    <input type="checkbox" id="toggle-quad" class="h-4 w-4 rounded border-gray-700 bg-gray-800 text-indigo-600 focus:ring-0" checked>
+                </div>
+                <div>
+                    <label class="text-[11px] text-gray-400 block mb-2">Line Weight (<span id="line-width-value">5</span>px)</label>
+                    <input type="range" id="line-width" min="1" max="30" value="5" class="w-full h-1.5 cursor-pointer">
+                </div>
+                <div>
+                    <label class="text-[11px] text-gray-400 block mb-2">Fill Opacity (<span id="fill-opacity-value">30</span>%)</label>
+                    <input type="range" id="fill-opacity" min="0" max="100" value="30" class="w-full h-1.5 cursor-pointer">
+                </div>
+                <div>
+                    <label class="text-[11px] text-gray-400 block mb-2">Color</label>
+                    <input type="color" id="color-picker" value="#FF0000" class="w-full h-10 p-1 bg-gray-800 border border-gray-700 rounded cursor-pointer">
+                </div>
+            </section>
+
+            <section class="flex-grow flex flex-col justify-end">
+                <div class="grid grid-cols-2 gap-2">
+                    <button id="undo-btn" class="py-2 bg-yellow-600/10 text-yellow-500 text-[10px] font-bold rounded hover:bg-yellow-600 hover:text-white disabled:opacity-20" disabled>UNDO</button>
+                    <button id="clear-btn" class="py-2 bg-red-900/10 text-red-500 text-[10px] font-bold rounded hover:bg-red-700 hover:text-white">RESET</button>
+                </div>
+            </section>
+        </aside>
+
+        <!-- Main Viewport -->
+        <main class="flex-grow flex flex-col relative bg-black">
+            <div id="canvas-container" class="flex-grow flex items-center justify-center relative p-4 overflow-hidden">
+                <canvas id="main-canvas" class="shadow-2xl"></canvas>
+            </div>
+
+            <!-- Video Controls -->
+            <div id="video-controls" class="hidden h-16 bg-gray-900 border-t border-gray-800 px-6 flex items-center space-x-4">
+                <button id="play-pause-btn" class="p-2 bg-indigo-600 rounded-full hover:bg-indigo-500 transition-colors">
+                    <svg id="play-icon" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                    <svg id="pause-icon" class="hidden" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+                </button>
+                <span id="video-time" class="text-xs font-mono text-gray-400 w-24">00:00 / 00:00</span>
+                <input type="range" id="video-timeline" class="flex-grow h-1.5 bg-gray-800 rounded-lg appearance-none cursor-pointer" value="0" step="0.01">
+            </div>
+
+            <!-- Media Strip -->
+            <div class="h-24 bg-gray-900 border-t border-gray-800 flex flex-col">
+                <div id="media-strip" class="flex items-center space-x-3 px-4 py-3 overflow-x-auto media-strip h-full">
+                    <p id="no-media-msg" class="text-[10px] text-gray-500 italic">No media loaded. Click IMPORT MEDIA.</p>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Context Menu -->
+    <div id="context-menu" class="hidden absolute z-50 bg-gray-800 border border-gray-700 rounded shadow-2xl text-white text-[11px] min-w-[180px] overflow-hidden">
+        <div class="px-4 py-3 bg-gray-900 border-b border-gray-700 font-bold text-[9px] uppercase tracking-widest text-indigo-400">Shape Options</div>
+        <div class="px-4 py-3 border-b border-gray-700">
+            <label class="text-[9px] text-gray-400 block mb-2 uppercase font-bold">Scale / Size</label>
+            <input type="range" id="ctx-size-slider" min="1" max="100" class="w-full h-1.5 cursor-pointer">
+        </div>
+        <button id="finish-anim-btn" class="hidden w-full text-left px-4 py-3 hover:bg-indigo-600 border-b border-gray-700 transition-colors">Finish Animation Here</button>
+        <button id="delete-shape-btn" class="w-full text-left px-4 py-3 hover:bg-red-600 transition-colors">Delete Shape</button>
+    </div>
+
+    <!-- Hidden Video Source -->
+    <video id="video-source" class="hidden" crossorigin="anonymous"></video>
+
+    <script>
+        const canvas = document.getElementById('main-canvas');
+        const ctx = canvas.getContext('2d');
+        const container = document.getElementById('canvas-container');
+        const videoSource = document.getElementById('video-source');
+        
+        let mediaGallery = [];
+        let activeMediaIndex = -1;
+        
+        // Viewport state
+        let zoom = 1.0, pan = { x: 0, y: 0 }, isPanning = false, lastPanPos = { x: 0, y: 0 };
+
+        // Session state
+        let currentTool = 'anchor', anchorPoints = [], shapes = [], homographyMatrix = null, inverseHomographyMatrix = null;
+        let isDrawing = false, isDragging = false, dragStartPoint = null, selectedShapeId = null;
+        let isDraggingAnchor = false, selectedAnchorIndex = -1;
+        let showAnchors = true, showPerspectiveQuad = true;
+        let startPoint = null, currentPoint = null;
+        let currentColor = '#FF0000', currentWidth = 5, currentFillOpacity = 0.3, currentMarkerScale = 25;
+
+        const normalizedSize = 1000;
+
+        // UI Binding
+        const toolButtons = document.querySelectorAll('.tool-btn');
+        const colorPicker = document.getElementById('color-picker');
+        const lineWidthSlider = document.getElementById('line-width');
+        const lineWidthValue = document.getElementById('line-width-value');
+        const fillOpacitySlider = document.getElementById('fill-opacity');
+        const fillOpacityValue = document.getElementById('fill-opacity-value');
+        const markerSizeSlider = document.getElementById('marker-size-slider');
+        const markerSizeValue = document.getElementById('marker-size-value');
+        const undoBtn = document.getElementById('undo-btn');
+        const clearBtn = document.getElementById('clear-btn');
+        const instructionText = document.getElementById('instruction-text');
+        const mediaUpload = document.getElementById('media-upload');
+        const mediaStrip = document.getElementById('media-strip');
+        const noMediaMsg = document.getElementById('no-media-msg');
+        const toggleAnchorsCheckbox = document.getElementById('toggle-anchors');
+        const toggleQuadCheckbox = document.getElementById('toggle-quad');
+        const contextMenu = document.getElementById('context-menu');
+        const deleteShapeBtn = document.getElementById('delete-shape-btn');
+        const finishAnimBtn = document.getElementById('finish-anim-btn');
+        const ctxSizeSlider = document.getElementById('ctx-size-slider');
+        const videoControls = document.getElementById('video-controls');
+        const playPauseBtn = document.getElementById('play-pause-btn');
+        const playIcon = document.getElementById('play-icon');
+        const pauseIcon = document.getElementById('pause-icon');
+        const videoTimeline = document.getElementById('video-timeline');
+        const videoTimeDisplay = document.getElementById('video-time');
+
+        // --- Core Rendering Loop ---
+        function render() {
+            ctx.setTransform(1, 0, 0, 1, 0, 0); 
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            const activeMedia = mediaGallery[activeMediaIndex];
+            if (!activeMedia) { requestAnimationFrame(render); return; }
+
+            ctx.translate(pan.x, pan.y);
+            ctx.scale(zoom, zoom);
+
+            if (activeMedia.type === 'image') {
+                if (activeMedia.element && activeMedia.element.complete) ctx.drawImage(activeMedia.element, 0, 0, canvas.width, canvas.height);
+            } else {
+                ctx.drawImage(videoSource, 0, 0, canvas.width, canvas.height);
+            }
+
+            if (homographyMatrix && showPerspectiveQuad) {
+                ctx.beginPath();
+                anchorPoints.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+                ctx.closePath();
+                ctx.fillStyle = 'rgba(79, 70, 229, 0.15)'; ctx.fill();
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.4)'; ctx.lineWidth = 1 / zoom; ctx.stroke();
+            }
+
+            const currentTime = activeMedia.type === 'video' ? videoSource.currentTime : null;
+            if (activeMedia.type === 'image') {
+                shapes.forEach((shape) => drawShape(shape, homographyMatrix, shape.id === selectedShapeId));
+            } else {
+                const grouped = groupShapesById(shapes);
+                Object.keys(grouped).forEach(id => {
+                    const instances = grouped[id].sort((a, b) => a.timestamp - b.timestamp);
+                    const interpolated = getInterpolatedShape(instances, currentTime);
+                    if (interpolated) drawShape(interpolated, homographyMatrix, id === selectedShapeId);
+                });
+            }
+
+            if (isDrawing && startPoint && currentPoint && homographyMatrix) {
+                const temp = { 
+                    id: 'preview', type: currentTool, 
+                    start: transformPoint(getMousePos(startPoint), inverseHomographyMatrix), 
+                    end: transformPoint(getMousePos(currentPoint), inverseHomographyMatrix), 
+                    color: currentColor, width: currentWidth, fillOpacity: currentFillOpacity, 
+                    scale: (currentTool === 'marker' || currentTool === 'pointer') ? currentMarkerScale : undefined,
+                    timestamp: currentTime
+                };
+                drawShape(temp, homographyMatrix);
+            }
+
+            if (showAnchors) {
+                anchorPoints.forEach((p, i) => {
+                    ctx.beginPath(); ctx.arc(p.x, p.y, 7 / zoom, 0, Math.PI * 2);
+                    ctx.fillStyle = '#4f46e5'; ctx.fill(); ctx.strokeStyle = 'white'; ctx.lineWidth = 1.5 / zoom; ctx.stroke();
+                    ctx.fillStyle = 'white'; ctx.font = `bold ${Math.max(6, 9/zoom)}px sans-serif`; ctx.textAlign = 'center';
+                    ctx.fillText(i + 1, p.x, p.y + (3 / zoom));
+                });
+            }
+
+            if (activeMedia.type === 'video' && !videoSource.paused) updateTimeline();
+            requestAnimationFrame(render);
+        }
+
+        function deepCopyShape(s) {
+            const copy = { ...s };
+            if (s.center) copy.center = { ...s.center };
+            if (s.start) copy.start = { ...s.start };
+            if (s.end) copy.end = { ...s.end };
+            return copy;
+        }
+
+        function groupShapesById(shapes) {
+            return shapes.reduce((acc, s) => { if (!acc[s.id]) acc[s.id] = []; acc[s.id].push(s); return acc; }, {});
+        }
+
+        function getInterpolatedShape(instances, time) {
+            if (!instances || instances.length === 0) return null;
+            instances.sort((a, b) => a.timestamp - b.timestamp);
+            if (time < instances[0].timestamp) return null;
+            const last = instances[instances.length - 1];
+            if (last.isExit && time > last.timestamp) return null;
+            if (time >= last.timestamp) return deepCopyShape(last);
+            let prev = instances[0], next = instances[instances.length - 1];
+            for (let i = 0; i < instances.length - 1; i++) {
+                if (time >= instances[i].timestamp && time <= instances[i+1].timestamp) { prev = instances[i]; next = instances[i+1]; break; }
+            }
+            const t = (time - prev.timestamp) / (next.timestamp - prev.timestamp);
+            const lerpVal = (v1, v2) => v1 + (v2 - v1) * t;
+            const res = { ...prev, alpha: 1 };
+            if (prev.center && next.center) res.center = { x: lerpVal(prev.center.x, next.center.x), y: lerpVal(prev.center.y, next.center.y) };
+            if (prev.start && next.start && prev.end && next.end) {
+                res.start = { x: lerpVal(prev.start.x, next.start.x), y: lerpVal(prev.start.y, next.start.y) };
+                res.end = { x: lerpVal(prev.end.x, next.end.x), y: lerpVal(prev.end.y, next.end.y) };
+            }
+            return res;
+        }
+
+        function sortPoints(pts) {
+            const cx = pts.reduce((sum, p) => sum + p.x, 0) / 4; const cy = pts.reduce((sum, p) => sum + p.y, 0) / 4;
+            return pts.slice().sort((a, b) => Math.atan2(a.y - cy, a.x - cx) - Math.atan2(b.y - cy, b.x - cx));
+        }
+
+        function getHomography(srcPoints, destPoints) {
+            const P = [];
+            for (let i = 0; i < 4; i++) {
+                const [x, y, xp, yp] = [srcPoints[i].x, srcPoints[i].y, destPoints[i].x, destPoints[i].y];
+                P.push([x, y, 1, 0, 0, 0, -x * xp, -y * xp, -xp]); P.push([0, 0, 0, x, y, 1, -x * yp, -y * yp, -yp]);
+            }
+            for (let i = 0; i < 8; i++) {
+                let maxRow = i; for (let k = i + 1; k < 8; k++) if (Math.abs(P[k][i]) > Math.abs(P[maxRow][i])) maxRow = k;
+                [P[i], P[maxRow]] = [P[maxRow], P[i]];
+                for (let k = i + 1; k < 8; k++) {
+                    const factor = P[k][i] / P[i][i]; for (let j = i; j < 9; j++) P[k][j] -= factor * P[i][j];
+                }
+            }
+            const H = new Array(9);
+            for (let i = 7; i >= 0; i--) {
+                let sum = 0; for (let j = i + 1; j < 8; j++) sum += P[i][j] * H[j]; H[i] = (P[i][8] - sum) / P[i][i];
+            }
+            H[8] = 1; return [[H[0], H[1], H[2]], [H[3], H[4], H[5]], [H[6], H[7], H[8]]];
+        }
+
+        function invertMatrix(M) {
+            if (!M) return null;
+            const [a, b, c] = M[0]; const [d, e, f] = M[1]; const [g, h, i] = M[2];
+            const det = a * (e * i - f * h) - b * (d * i - f * g) + c * (d * h - e * g);
+            if (det === 0) return null;
+            const invDet = 1 / det;
+            return [[(e * i - f * h) * invDet, (c * h - b * i) * invDet, (b * f - c * e) * invDet],
+                    [(f * g - d * i) * invDet, (a * i - c * g) * invDet, (c * d - a * f) * invDet],
+                    [(d * h - e * g) * invDet, (b * g - a * h) * invDet, (a * e - b * d) * invDet]];
+        }
+
+        function transformPoint(p, M) {
+            if (!M) return p;
+            const w = M[2][0] * p.x + M[2][1] * p.y + M[2][2];
+            if (w === 0) return { x: 0, y: 0 };
+            return { x: (M[0][0] * p.x + M[0][1] * p.y + M[0][2]) / w, y: (M[1][0] * p.x + M[1][1] * p.y + M[1][2]) / w };
+        }
+
+        function getLocalScaling(p, M) {
+            if (!M) return 1;
+            const p1 = transformPoint(p, M), p2 = transformPoint({ x: p.x + 1, y: p.y }, M);
+            const scale = Math.hypot(p1.x - p2.x, p1.y - p2.y);
+            return isFinite(scale) && scale > 0 ? scale : 1;
+        }
+
+        function drawShape(shape, matrix, selected = false) {
+            if (!matrix) return;
+            ctx.save();
+            ctx.globalAlpha = shape.alpha ?? 1.0;
+            ctx.strokeStyle = shape.color; ctx.lineWidth = shape.width / zoom;
+            
+            const applyFill = () => {
+                const opacity = shape.fillOpacity ?? 0;
+                if (opacity > 0) {
+                    ctx.save();
+                    ctx.globalAlpha *= opacity;
+                    ctx.fillStyle = shape.color;
+                    ctx.fill();
+                    ctx.restore();
+                }
+            };
+
+            if (selected) {
+                const b = getShapeBounds(shape);
+                const pts = [{x:b.minX,y:b.minY},{x:b.maxX,y:b.minY},{x:b.maxX,y:b.maxY},{x:b.minX,y:b.maxY}].map(p => transformPoint(p, matrix));
+                ctx.save(); ctx.strokeStyle = '#6366f1'; ctx.lineWidth = 2 / zoom; ctx.setLineDash([4, 4]);
+                ctx.beginPath(); pts.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+                ctx.closePath(); ctx.stroke(); ctx.restore();
+            }
+
+            const s = shape.start ? transformPoint(shape.start, matrix) : null;
+            const e = shape.end ? transformPoint(shape.end, matrix) : null;
+            const c = shape.center ? transformPoint(shape.center, matrix) : null;
+
+            switch (shape.type) {
+                case 'line': ctx.beginPath(); ctx.moveTo(s.x, s.y); ctx.lineTo(e.x, e.y); ctx.stroke(); break;
+                case 'arrow':
+                    const angle = Math.atan2(e.y - s.y, e.x - s.x);
+                    const head = Math.max(10, shape.width * 2) / zoom;
+                    ctx.beginPath(); ctx.moveTo(s.x, s.y); ctx.lineTo(e.x, e.y); ctx.stroke();
+                    ctx.beginPath(); ctx.moveTo(e.x, e.y);
+                    ctx.lineTo(e.x - head * Math.cos(angle - 0.5), e.y - head * Math.sin(angle - 0.5));
+                    ctx.lineTo(e.x - head * Math.cos(angle + 0.5), e.y - head * Math.sin(angle + 0.5));
+                    ctx.closePath(); ctx.fillStyle = shape.color; ctx.fill();
+                    break;
+                case 'rect':
+                    const r2 = transformPoint({x: shape.end.x, y: shape.start.y}, matrix);
+                    const r4 = transformPoint({x: shape.start.x, y: shape.end.y}, matrix);
+                    ctx.beginPath(); ctx.moveTo(s.x, s.y); ctx.lineTo(r2.x, r2.y); ctx.lineTo(e.x, e.y); ctx.lineTo(r4.x, r4.y);
+                    ctx.closePath(); applyFill(); ctx.stroke();
+                    break;
+                case 'ellipse':
+                    ctx.beginPath();
+                    for(let i=0; i<=48; i++) {
+                        const a = (i/48)*Math.PI*2;
+                        const p = transformPoint({ 
+                            x: (shape.start.x + shape.end.x)/2 + Math.abs(shape.end.x - shape.start.x)/2 * Math.cos(a),
+                            y: (shape.start.y + shape.end.y)/2 + Math.abs(shape.end.y - shape.start.y)/2 * Math.sin(a)
+                        }, matrix);
+                        if(i===0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
+                    }
+                    ctx.closePath(); applyFill(); ctx.stroke();
+                    break;
+                case 'marker':
+                case 'pointer':
+                    const localScale = getLocalScaling(shape.center, matrix);
+                    const targetPixelRadius = (shape.scale ?? 25);
+                    const normalizedRadius = targetPixelRadius / localScale;
+                    if (shape.type === 'marker') {
+                        ctx.beginPath();
+                        for(let i=0; i<=36; i++){
+                            const a = (i/36)*Math.PI*2;
+                            const p = transformPoint({ x: shape.center.x + normalizedRadius * Math.cos(a), y: shape.center.y + normalizedRadius * Math.sin(a) }, matrix);
+                            if(i===0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
+                        }
+                        ctx.closePath(); applyFill(); ctx.stroke();
+                    } else {
+                        const pts = [{x: shape.center.x - normalizedRadius, y: shape.center.y - normalizedRadius},
+                                     {x: shape.center.x + normalizedRadius, y: shape.center.y - normalizedRadius},
+                                     {x: shape.center.x + normalizedRadius, y: shape.center.y + normalizedRadius},
+                                     {x: shape.center.x - normalizedRadius, y: shape.center.y + normalizedRadius}].map(p => transformPoint(p, matrix));
+                        ctx.beginPath(); pts.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+                        ctx.closePath(); applyFill(); ctx.stroke();
+                    }
+                    break;
+                case 'triangle':
+                    const pt = transformPoint({x: (shape.start.x + shape.end.x)/2, y: shape.end.y}, matrix);
+                    const pr = transformPoint({x: shape.end.x, y: shape.start.y}, matrix);
+                    ctx.beginPath(); ctx.moveTo(s.x, s.y); ctx.lineTo(pr.x, pr.y); ctx.lineTo(pt.x, pt.y);
+                    ctx.closePath(); applyFill(); ctx.stroke();
+                    break;
+            }
+            ctx.restore();
+        }
+
+        // --- Interaction ---
+        function getMousePos(e) {
+            const r = canvas.getBoundingClientRect();
+            const cx = e.clientX ?? e.touches?.[0]?.clientX; const cy = e.clientY ?? e.touches?.[0]?.clientY;
+            return { x: (cx - r.left - pan.x) / zoom, y: (cy - r.top - pan.y) / zoom };
+        }
+
+        function handleMouseDown(e) {
+            if (activeMediaIndex === -1) return;
+            if (e.button === 1) { isPanning = true; lastPanPos = { x: e.clientX, y: e.clientY }; canvas.style.cursor = 'grabbing'; e.preventDefault(); return; }
+            const pos = getMousePos(e); hideContextMenu();
+            if (currentTool === 'anchor') {
+                if (anchorPoints.length < 4) { anchorPoints.push(pos); if (anchorPoints.length === 4) calculatePerspective(true); }
+                return;
+            }
+            if (currentTool === 'select') {
+                const anchorIdx = findClickedAnchor(pos);
+                if (anchorIdx !== -1) { selectedAnchorIndex = anchorIdx; isDraggingAnchor = true; return; }
+                const id = findClickedShapeId(pos); selectedShapeId = id;
+                if (id !== null) { isDragging = true; dragStartPoint = transformPoint(pos, inverseHomographyMatrix); }
+                return;
+            }
+            if (['marker', 'pointer'].includes(currentTool)) {
+                if (!homographyMatrix) return;
+                const currentTime = mediaGallery[activeMediaIndex].type === 'video' ? videoSource.currentTime : null;
+                shapes.push({ 
+                    id: 'shape_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5),
+                    type: currentTool, center: transformPoint(pos, inverseHomographyMatrix), 
+                    color: currentColor, width: currentWidth, fillOpacity: currentFillOpacity, 
+                    scale: currentMarkerScale, timestamp: currentTime || 0 
+                });
+                syncState(); undoBtn.disabled = false;
+            } else if (homographyMatrix) { isDrawing = true; startPoint = e; currentPoint = e; }
+        }
+
+        function handleMouseMove(e) {
+            if (isPanning) { pan.x += e.clientX - lastPanPos.x; pan.y += e.clientY - lastPanPos.y; lastPanPos = { x: e.clientX, y: e.clientY }; return; }
+            const pos = getMousePos(e);
+            if (isDraggingAnchor) {
+                anchorPoints[selectedAnchorIndex] = pos;
+                calculatePerspective(false); 
+                return;
+            }
+            if (isDragging) {
+                const activeMedia = mediaGallery[activeMediaIndex];
+                const np = transformPoint(pos, inverseHomographyMatrix);
+                const dx = np.x - dragStartPoint.x, dy = np.y - dragStartPoint.y;
+                if (activeMedia.type === 'image') {
+                    const s = shapes.find(s => s.id === selectedShapeId);
+                    if (s.center) { s.center.x += dx; s.center.y += dy; }
+                    if (s.start) { s.start.x += dx; s.start.y += dy; s.end.x += dx; s.end.y += dy; }
+                } else {
+                    const time = videoSource.currentTime;
+                    let kf = shapes.find(s => s.id === selectedShapeId && Math.abs(s.timestamp - time) < 0.05);
+                    if (!kf) {
+                        const grouped = groupShapesById(shapes);
+                        kf = deepCopyShape(getInterpolatedShape(grouped[selectedShapeId], time));
+                        kf.timestamp = time; shapes.push(kf);
+                    }
+                    if (kf.center) { kf.center.x += dx; kf.center.y += dy; }
+                    if (kf.start) { kf.start.x += dx; kf.start.y += dy; kf.end.x += dx; kf.end.y += dy; }
+                }
+                dragStartPoint = np; syncState();
+            } else if (isDrawing) { currentPoint = e; }
+        }
+
+        function handleMouseUp() {
+            isPanning = false; canvas.style.cursor = 'crosshair';
+            if (isDraggingAnchor) { isDraggingAnchor = false; selectedAnchorIndex = -1; calculatePerspective(false); return; }
+            if (isDragging) { isDragging = false; dragStartPoint = null; }
+            if (isDrawing) {
+                isDrawing = false;
+                const sp = getMousePos(startPoint), cp = getMousePos(currentPoint);
+                const currentTime = mediaGallery[activeMediaIndex].type === 'video' ? videoSource.currentTime : null;
+                shapes.push({ 
+                    id: 'shape_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5),
+                    type: currentTool, start: transformPoint(sp, inverseHomographyMatrix), 
+                    end: transformPoint(cp, inverseHomographyMatrix), color: currentColor, 
+                    width: currentWidth, fillOpacity: currentFillOpacity, timestamp: currentTime || 0 
+                });
+                syncState(); undoBtn.disabled = !shapes.length;
+            }
+        }
+
+        function handleWheel(e) {
+            e.preventDefault(); const r = canvas.getBoundingClientRect();
+            const mx = e.clientX - r.left, my = e.clientY - r.top; const oldZ = zoom;
+            zoom = Math.max(0.1, Math.min(zoom * (e.deltaY < 0 ? 1.1 : 1 / 1.1), 10));
+            pan.x = mx - (mx - pan.x) * (zoom / oldZ); pan.y = my - (my - pan.y) * (zoom / oldZ);
+        }
+
+        function calculatePerspective(shouldSort = true) {
+            if (anchorPoints.length < 4) return;
+            const item = mediaGallery[activeMediaIndex];
+            const alreadyEstablished = item && item.perspectiveEstablished;
+            if (shouldSort && !alreadyEstablished) {
+                anchorPoints = sortPoints(anchorPoints);
+                if (item) item.perspectiveEstablished = true;
+            }
+            const src = [{x:0,y:0}, {x:normalizedSize,y:0}, {x:normalizedSize,y:normalizedSize}, {x:0,y:normalizedSize}];
+            homographyMatrix = getHomography(src, anchorPoints); inverseHomographyMatrix = invertMatrix(homographyMatrix);
+            toolButtons.forEach(btn => btn.id !== 'anchor-tool' && (btn.disabled = false));
+            instructionText.textContent = "2. READY TO ANALYZE"; syncState();
+        }
+
+        function findClickedAnchor(pos) {
+            for (let i = 0; i < anchorPoints.length; i++) if (Math.hypot(anchorPoints[i].x - pos.x, anchorPoints[i].y - pos.y) < 15 / zoom) return i;
+            return -1;
+        }
+
+        function findClickedShapeId(pos) {
+            if (!inverseHomographyMatrix) return null;
+            const np = transformPoint(pos, inverseHomographyMatrix);
+            const activeMedia = mediaGallery[activeMediaIndex]; const currentTime = activeMedia.type === 'video' ? videoSource.currentTime : null;
+            const grouped = groupShapesById(shapes); const ids = Object.keys(grouped);
+            for (let i = ids.length - 1; i >= 0; i--) {
+                const id = ids[i]; const shape = activeMedia.type === 'image' ? grouped[id][0] : getInterpolatedShape(grouped[id], currentTime);
+                if (shape) { const b = getShapeBounds(shape); if (np.x >= b.minX && np.x <= b.maxX && np.y >= b.minY && np.y <= b.maxY) return id; }
+            }
+            return null;
+        }
+
+        function getShapeBounds(s) {
+            if (s.center) {
+                const pad = (s.scale ?? 25) + 10;
+                return { minX: s.center.x-pad, minY: s.center.y-pad, maxX: s.center.x+pad, maxY: s.center.y+pad };
+            }
+            return { minX: Math.min(s.start.x, s.end.x)-15, minY: Math.min(s.start.y, s.end.y)-15, maxX: Math.max(s.start.x, s.end.x)+15, maxY: Math.max(s.start.y, s.end.y)+15 };
+        }
+
+        function syncState() {
+            if (activeMediaIndex === -1) return;
+            const item = mediaGallery[activeMediaIndex];
+            item.shapes = [...shapes]; item.anchorPoints = [...anchorPoints];
+            item.homographyMatrix = homographyMatrix; item.inverseHomographyMatrix = inverseHomographyMatrix;
+        }
+
+        function loadState() {
+            if (activeMediaIndex === -1) return;
+            const item = mediaGallery[activeMediaIndex];
+            shapes = [...(item.shapes || [])]; anchorPoints = [...(item.anchorPoints || [])];
+            homographyMatrix = item.homographyMatrix || null; inverseHomographyMatrix = item.inverseHomographyMatrix || null;
+            if (homographyMatrix) { toolButtons.forEach(btn => btn.id !== 'anchor-tool' && (btn.disabled = false)); instructionText.textContent = "2. READY TO ANALYZE"; }
+            else { toolButtons.forEach(btn => btn.id !== 'anchor-tool' && (btn.disabled = true)); instructionText.textContent = "1. PLACE 4 ANCHORS"; selectTool('anchor'); }
+            undoBtn.disabled = shapes.length === 0; zoom = 1.0; pan = { x: 0, y: 0 };
+        }
+
+        // --- Media ---
+        mediaUpload.addEventListener('change', async (e) => {
+            const files = Array.from(e.target.files);
+            for (const file of files) {
+                const type = file.type.startsWith('image') ? 'image' : 'video';
+                const src = URL.createObjectURL(file);
+                const item = { type, src, name: file.name, shapes: [], anchorPoints: [], homographyMatrix: null, inverseHomographyMatrix: null, perspectiveEstablished: false };
+                if (type === 'image') { const img = new Image(); img.src = src; item.element = img; await new Promise(res => img.onload = res); }
+                mediaGallery.push(item);
+            }
+            rebuildMediaStrip(); if (activeMediaIndex === -1 && mediaGallery.length > 0) switchMedia(0);
+        });
+
+        function rebuildMediaStrip() {
+            mediaStrip.innerHTML = ''; if (mediaGallery.length === 0) { noMediaMsg.classList.remove('hidden'); mediaStrip.appendChild(noMediaMsg); return; }
+            noMediaMsg.classList.add('hidden');
+            mediaGallery.forEach((item, index) => {
+                const container = document.createElement('div');
+                container.className = "media-thumb-container relative flex-shrink-0 w-24 h-16 rounded border-2 border-transparent cursor-pointer overflow-hidden bg-black " + (index === activeMediaIndex ? 'border-indigo-600' : '');
+                container.onclick = () => switchMedia(index);
+                if (item.type === 'image') { const img = document.createElement('img'); img.src = item.src; img.className = "w-full h-full object-cover " + (index === activeMediaIndex ? 'opacity-100' : 'opacity-60'); container.appendChild(img); }
+                else { const video = document.createElement('video'); video.src = item.src; video.className = "w-full h-full object-cover " + (index === activeMediaIndex ? 'opacity-100' : 'opacity-60'); video.currentTime = 1; container.appendChild(video); }
+                if (item.shapes.length > 0) { const badge = document.createElement('div'); badge.className = "timestamp-badge"; badge.innerText = `ANNO (${new Set(item.shapes.map(s => s.id)).size})`; container.appendChild(badge); }
+                const delBtn = document.createElement('button'); delBtn.className = "remove-media-btn absolute top-1 right-1 w-5 h-5 bg-red-600 rounded-full text-white font-bold text-xs flex items-center justify-center z-10"; delBtn.innerText = "×"; delBtn.onclick = (e) => { e.stopPropagation(); removeMedia(index); }; container.appendChild(delBtn);
+                mediaStrip.appendChild(container);
+            });
+        }
+
+        function removeMedia(index) {
+            URL.revokeObjectURL(mediaGallery[index].src); mediaGallery.splice(index, 1);
+            if (mediaGallery.length === 0) { activeMediaIndex = -1; videoSource.src = ""; videoControls.classList.add('hidden'); shapes = []; anchorPoints = []; homographyMatrix = null; }
+            else if (activeMediaIndex === index) switchMedia(Math.min(index, mediaGallery.length - 1)); else if (activeMediaIndex > index) activeMediaIndex--;
+            rebuildMediaStrip();
+        }
+
+        function switchMedia(index) { selectedShapeId = null; activeMediaIndex = index; const item = mediaGallery[index];
+            if (item.type === 'video') { videoSource.src = item.src; videoControls.classList.remove('hidden'); videoSource.onloadedmetadata = () => { videoTimeline.max = videoSource.duration; resizeCanvas(); }; }
+            else { videoSource.pause(); videoSource.src = ""; videoControls.classList.add('hidden'); resizeCanvas(); }
+            loadState(); rebuildMediaStrip();
+        }
+
+        function resizeCanvas() {
+            const item = mediaGallery[activeMediaIndex]; if (!item) return;
+            const { width, height } = container.getBoundingClientRect();
+            const mw = item.type === 'image' ? item.element.naturalWidth : videoSource.videoWidth; const mh = item.type === 'image' ? item.element.naturalHeight : videoSource.videoHeight;
+            const r = mw / mh || 1; let nw = width - 40, nh = nw / r; if (nh > height - 40) { nh = height - 40; nw = nh * r; }
+            canvas.width = nw; canvas.height = nh;
+        }
+
+        // --- UI ---
+        playPauseBtn.onclick = () => { if (videoSource.paused) { videoSource.play(); playIcon.classList.add('hidden'); pauseIcon.classList.remove('hidden'); } else { videoSource.pause(); playIcon.classList.remove('hidden'); pauseIcon.classList.add('hidden'); } };
+        function updateTimeline() { videoTimeline.value = videoSource.currentTime; const pad = (v) => Math.floor(v || 0).toString().padStart(2, '0'); videoTimeDisplay.innerText = `${pad(videoSource.currentTime / 60)}:${pad(videoSource.currentTime % 60)} / ${pad(videoSource.duration / 60)}:${pad(videoSource.duration % 60)}`; }
+        videoTimeline.oninput = () => { videoSource.currentTime = videoTimeline.value; updateTimeline(); };
+
+        function selectTool(t) { currentTool = t; isDrawing = isDragging = isDraggingAnchor = false; if (t !== 'select') selectedShapeId = null; toolButtons.forEach(b => b.classList.toggle('active', b.id.startsWith(t))); }
+        function hideContextMenu() { contextMenu.classList.add('hidden'); }
+        
+        window.addEventListener('resize', resizeCanvas);
+        canvas.addEventListener('mousedown', handleMouseDown);
+        window.addEventListener('mousemove', handleMouseMove);
+        window.addEventListener('mouseup', handleMouseUp);
+        canvas.addEventListener('wheel', handleWheel, { passive: false });
+        
+        canvas.oncontextmenu = (e) => {
+            e.preventDefault(); const id = findClickedShapeId(getMousePos(e));
+            if (id !== null) { 
+                selectedShapeId = id; contextMenu.style.left = e.clientX+'px'; contextMenu.style.top = e.clientY+'px'; contextMenu.classList.remove('hidden'); 
+                const s = shapes.find(sh => sh.id === id); if (s) ctxSizeSlider.value = (s.type === 'marker' || s.type === 'pointer') ? (s.scale ?? 25) : s.width;
+                finishAnimBtn.classList.toggle('hidden', mediaGallery[activeMediaIndex].type !== 'video');
+            }
+        };
+
+        toolButtons.forEach(b => b.onclick = () => selectTool(b.id.replace('-tool','')));
+        colorPicker.oninput = e => currentColor = e.target.value;
+        lineWidthSlider.oninput = e => { currentWidth = parseInt(e.target.value); lineWidthValue.textContent = e.target.value; };
+        fillOpacitySlider.oninput = e => { currentFillOpacity = e.target.value / 100; fillOpacityValue.textContent = e.target.value; };
+        markerSizeSlider.oninput = e => { currentMarkerScale = parseInt(e.target.value); markerSizeValue.textContent = e.target.value; };
+        
+        undoBtn.onclick = () => { if (shapes.length > 0) { const last = shapes[shapes.length - 1]; shapes = shapes.filter(s => s.id !== last.id || shapes.indexOf(s) < shapes.lastIndexOf(last)); syncState(); undoBtn.disabled = !shapes.length; } };
+        clearBtn.onclick = () => { anchorPoints = []; shapes = []; homographyMatrix = null; const item = mediaGallery[activeMediaIndex]; if (item) item.perspectiveEstablished = false; syncState(); loadState(); };
+        toggleAnchorsCheckbox.onchange = e => showAnchors = e.target.checked;
+        toggleQuadCheckbox.onchange = e => showPerspectiveQuad = e.target.checked;
+        deleteShapeBtn.onclick = () => { shapes = shapes.filter(s => s.id !== selectedShapeId); selectedShapeId = null; syncState(); hideContextMenu(); };
+
+        ctxSizeSlider.oninput = (e) => {
+            if (selectedShapeId === null) return;
+            const val = parseInt(e.target.value);
+            shapes.forEach(s => { if (s.id === selectedShapeId) { if (s.type === 'marker' || s.type === 'pointer') s.scale = val; else s.width = val; } });
+            syncState();
+        };
+
+        finishAnimBtn.onclick = () => {
+            if (selectedShapeId === null) return;
+            const time = videoSource.currentTime; const grouped = groupShapesById(shapes);
+            const exit = deepCopyShape(getInterpolatedShape(grouped[selectedShapeId], time));
+            exit.timestamp = time; exit.isExit = true;
+            shapes = shapes.filter(s => s.id !== selectedShapeId || s.timestamp < time);
+            shapes.push(exit); syncState(); hideContextMenu();
+        };
+
+        window.onkeydown = e => { if (['Delete', 'Backspace'].includes(e.key) && selectedShapeId !== null) { shapes = shapes.filter(s => s.id !== selectedShapeId); selectedShapeId = null; syncState(); }};
+
+        render();
+    </script>
+</body>
+</html>

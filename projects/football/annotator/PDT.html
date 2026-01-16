@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Perspective Drawing Tool</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .controls-container { scrollbar-width: thin; scrollbar-color: #4a5568 #2d3748; }
+        .controls-container::-webkit-scrollbar { width: 6px; }
+        .controls-container::-webkit-scrollbar-track { background: #2d3748; }
+        .controls-container::-webkit-scrollbar-thumb { background-color: #4a5568; border-radius: 10px; }
+        canvas { cursor: crosshair; touch-action: none; }
+        .tool-btn { transition: all 0.2s ease-in-out; }
+        .tool-btn.active { background-color: #4f46e5; color: white; box-shadow: 0 0 15px rgba(79, 70, 229, 0.4); }
+        .tool-btn:hover:not(.active) { background-color: #374151; }
+        .tool-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+    </style>
+</head>
+<body class="bg-gray-950 text-white flex flex-col md:flex-row h-screen overflow-hidden">
+
+    <!-- Sidebar -->
+    <div class="w-full md:w-64 bg-gray-900 p-4 flex flex-col space-y-5 border-b md:border-b-0 md:border-r border-gray-800 overflow-y-auto controls-container">
+        <div>
+            <h1 class="text-xl font-bold text-indigo-400">Perspective Tool</h1>
+            <p id="instruction-text" class="text-[11px] text-gray-400 mt-1 uppercase tracking-wider font-semibold">1. Place 4 anchors in any order</p>
+        </div>
+
+        <!-- Setup & Utility -->
+        <section>
+            <h3 class="text-[10px] font-bold uppercase tracking-widest text-gray-500 mb-2">Setup & Utility</h3>
+            <div class="grid grid-cols-2 gap-2">
+                <button id="anchor-tool" class="tool-btn active flex flex-col items-center p-2 rounded-lg bg-gray-800">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+                    <span class="text-[10px] mt-1">Anchors</span>
+                </button>
+                <button id="select-tool" class="tool-btn flex flex-col items-center p-2 rounded-lg bg-gray-800" disabled>
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 3 7.07 16.97 2.51-7.39 7.39-2.51L3 3z"/><path d="m13 13 6 6"/></svg>
+                    <span class="text-[10px] mt-1">Select</span>
+                </button>
+                <button id="marker-tool" class="tool-btn flex flex-col items-center p-2 rounded-lg bg-gray-800" disabled>
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/></svg>
+                    <span class="text-[10px] mt-1">Marker</span>
+                </button>
+                <button id="pointer-tool" class="tool-btn flex flex-col items-center p-2 rounded-lg bg-gray-800" disabled>
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>
+                    <span class="text-[10px] mt-1">Pointer</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- Drawing Tools -->
+        <section>
+            <h3 class="text-[10px] font-bold uppercase tracking-widest text-gray-500 mb-2">Drawing Tools</h3>
+            <div class="grid grid-cols-3 gap-2">
+                <button id="line-tool" class="tool-btn flex flex-col items-center p-2 rounded-lg bg-gray-800" disabled>
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                    <span class="text-[10px] mt-1">Line</span>
+                </button>
+                <button id="arrow-tool" class="tool-btn flex flex-col items-center p-2 rounded-lg bg-gray-800" disabled>
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                    <span class="text-[10px] mt-1">Arrow</span>
+                </button>
+                <button id="rect-tool" class="tool-btn flex flex-col items-center p-2 rounded-lg bg-gray-800" disabled>
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/></svg>
+                    <span class="text-[10px] mt-1">Square</span>
+                </button>
+                <button id="ellipse-tool" class="tool-btn flex flex-col items-center p-2 rounded-lg bg-gray-800" disabled>
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/></svg>
+                    <span class="text-[10px] mt-1">Circle</span>
+                </button>
+                <button id="triangle-tool" class="tool-btn flex flex-col items-center p-2 rounded-lg bg-gray-800" disabled>
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3L2 21h20L12 3z"/></svg>
+                    <span class="text-[10px] mt-1">Triangle</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- Settings -->
+        <section class="space-y-3">
+            <h3 class="text-[10px] font-bold uppercase tracking-widest text-gray-500">Settings</h3>
+            <div>
+                <label for="color-picker" class="text-[10px] text-gray-400 block mb-1">Color</label>
+                <input type="color" id="color-picker" value="#FF0000" class="w-full h-8 p-0 bg-transparent border-none rounded cursor-pointer">
+            </div>
+            <div>
+                <label for="line-width" class="text-[10px] text-gray-400 block mb-1">Line Width (<span id="line-width-value">5</span>px)</label>
+                <input type="range" id="line-width" min="1" max="50" value="5" class="w-full h-4">
+            </div>
+        </section>
+
+        <!-- Background -->
+        <section>
+            <h3 class="text-[10px] font-bold uppercase tracking-widest text-gray-500 mb-2">Canvas</h3>
+            <label for="image-upload" class="w-full inline-block p-2 bg-gray-700 text-center rounded text-[11px] font-bold hover:bg-indigo-600 transition-colors cursor-pointer">
+                UPLOAD BACKGROUND
+            </label>
+            <input type="file" id="image-upload" class="hidden" accept="image/*">
+        </section>
+
+        <!-- Actions -->
+        <section class="pt-4 border-t border-gray-800 space-y-3">
+            <div class="grid grid-cols-2 gap-2">
+                <button id="undo-btn" class="p-2 bg-yellow-600/20 text-yellow-500 text-[10px] rounded font-bold hover:bg-yellow-600 hover:text-white transition-all disabled:opacity-20" disabled>UNDO</button>
+                <button id="clear-btn" class="p-2 bg-red-900/20 text-red-500 text-[10px] rounded font-bold hover:bg-red-700 hover:text-white transition-all">RESET</button>
+            </div>
+            <div class="space-y-2">
+                <label class="flex items-center space-x-2 cursor-pointer group">
+                    <input type="checkbox" id="toggle-anchors" class="form-checkbox h-3.5 w-3.5 bg-gray-800 border-gray-600 rounded text-indigo-500 focus:ring-0" checked>
+                    <span class="text-[10px] text-gray-400 group-hover:text-gray-200 transition-colors">Show Anchors</span>
+                </label>
+                <label class="flex items-center space-x-2 cursor-pointer group">
+                    <input type="checkbox" id="toggle-quad" class="form-checkbox h-3.5 w-3.5 bg-gray-800 border-gray-600 rounded text-indigo-500 focus:ring-0" checked>
+                    <span class="text-[10px] text-gray-400 group-hover:text-gray-200 transition-colors">Show Perspective Plane</span>
+                </label>
+            </div>
+        </section>
+    </div>
+
+    <!-- Main View -->
+    <div id="canvas-container" class="flex-grow flex items-center justify-center bg-black relative p-2">
+        <canvas id="main-canvas" class="max-w-full max-h-full"></canvas>
+    </div>
+
+    <!-- Right-click Menu -->
+    <div id="context-menu" class="hidden absolute z-50 bg-gray-800 border border-gray-700 rounded shadow-2xl text-white text-[11px] overflow-hidden">
+        <button id="delete-shape-btn" class="flex items-center space-x-2 w-full text-left px-4 py-2.5 hover:bg-red-600 transition-colors">
+            <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+            <span>Delete Selection</span>
+        </button>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('main-canvas');
+        const ctx = canvas.getContext('2d');
+        const container = document.getElementById('canvas-container');
+
+        // State
+        let currentTool = 'anchor';
+        let anchorPoints = [];
+        let shapes = [];
+        let isDrawing = false;
+        let isDragging = false;
+        let dragStartPoint = null;
+        let selectedShapeIndex = -1;
+        let showAnchors = true;
+        let showPerspectiveQuad = true;
+        let startPoint = null;
+        let currentPoint = null;
+        let currentColor = '#FF0000';
+        let currentWidth = 5;
+
+        let homographyMatrix = null;
+        let inverseHomographyMatrix = null;
+        const normalizedSize = 1000;
+
+        const backgroundImage = new Image();
+        backgroundImage.src = 'https://placehold.co/1200x800/228B22/FFFFFF?text=Football+Pitch';
+        backgroundImage.onload = () => resizeCanvas();
+
+        // UI Binding
+        const toolButtons = document.querySelectorAll('.tool-btn');
+        const colorPicker = document.getElementById('color-picker');
+        const lineWidthSlider = document.getElementById('line-width');
+        const lineWidthValue = document.getElementById('line-width-value');
+        const undoBtn = document.getElementById('undo-btn');
+        const clearBtn = document.getElementById('clear-btn');
+        const instructionText = document.getElementById('instruction-text');
+        const imageUpload = document.getElementById('image-upload');
+        const toggleAnchorsCheckbox = document.getElementById('toggle-anchors');
+        const toggleQuadCheckbox = document.getElementById('toggle-quad');
+        const contextMenu = document.getElementById('context-menu');
+        const deleteShapeBtn = document.getElementById('delete-shape-btn');
+
+        // --- Math Helpers ---
+
+        function sortPoints(pts) {
+            // Find centroid
+            const cx = pts.reduce((sum, p) => sum + p.x, 0) / 4;
+            const cy = pts.reduce((sum, p) => sum + p.y, 0) / 4;
+
+            // Sort by angle from centroid to get Clockwise order
+            return pts.slice().sort((a, b) => {
+                const angleA = Math.atan2(a.y - cy, a.x - cx);
+                const angleB = Math.atan2(b.y - cy, b.x - cx);
+                return angleA - angleB;
+            });
+        }
+
+        function getHomography(srcPoints, destPoints) {
+            const P = [];
+            for (let i = 0; i < 4; i++) {
+                const [x, y] = [srcPoints[i].x, srcPoints[i].y];
+                const [xp, yp] = [destPoints[i].x, destPoints[i].y];
+                P.push([x, y, 1, 0, 0, 0, -x * xp, -y * xp, -xp]);
+                P.push([0, 0, 0, x, y, 1, -x * yp, -y * yp, -yp]);
+            }
+            for (let i = 0; i < 8; i++) {
+                let maxRow = i;
+                for (let k = i + 1; k < 8; k++) if (Math.abs(P[k][i]) > Math.abs(P[maxRow][i])) maxRow = k;
+                [P[i], P[maxRow]] = [P[maxRow], P[i]];
+                for (let k = i + 1; k < 8; k++) {
+                    const factor = P[k][i] / P[i][i];
+                    for (let j = i; j < 9; j++) P[k][j] -= factor * P[i][j];
+                }
+            }
+            const H = new Array(9);
+            for (let i = 7; i >= 0; i--) {
+                let sum = 0;
+                for (let j = i + 1; j < 8; j++) sum += P[i][j] * H[j];
+                H[i] = (P[i][8] - sum) / P[i][i];
+            }
+            H[8] = 1;
+            return [[H[0], H[1], H[2]], [H[3], H[4], H[5]], [H[6], H[7], H[8]]];
+        }
+
+        function invertMatrix(M) {
+            const [a, b, c] = M[0]; const [d, e, f] = M[1]; const [g, h, i] = M[2];
+            const det = a * (e * i - f * h) - b * (d * i - f * g) + c * (d * h - e * g);
+            if (det === 0) return null;
+            const invDet = 1 / det;
+            return [
+                [(e * i - f * h) * invDet, (c * h - b * i) * invDet, (b * f - c * e) * invDet],
+                [(f * g - d * i) * invDet, (a * i - c * g) * invDet, (c * d - a * f) * invDet],
+                [(d * h - e * g) * invDet, (b * g - a * h) * invDet, (a * e - b * d) * invDet]
+            ];
+        }
+
+        function transformPoint(p, M) {
+            if (!M) return p;
+            const w = M[2][0] * p.x + M[2][1] * p.y + M[2][2];
+            if (w === 0) return { x: 0, y: 0 };
+            return { x: (M[0][0] * p.x + M[0][1] * p.y + M[0][2]) / w, y: (M[1][0] * p.x + M[1][1] * p.y + M[1][2]) / w };
+        }
+
+        // --- Core Functions ---
+
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            if (backgroundImage.complete) ctx.drawImage(backgroundImage, 0, 0, canvas.width, canvas.height);
+
+            if (homographyMatrix && showPerspectiveQuad) {
+                ctx.beginPath();
+                anchorPoints.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+                ctx.closePath();
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.15)';
+                ctx.fill();
+            }
+
+            shapes.forEach((shape, index) => drawShape(shape, homographyMatrix, index === selectedShapeIndex));
+
+            if (isDrawing && startPoint && currentPoint && homographyMatrix) {
+                const temp = { type: currentTool, start: transformPoint(startPoint, inverseHomographyMatrix), end: transformPoint(currentPoint, inverseHomographyMatrix), color: currentColor, width: currentWidth };
+                drawShape(temp, homographyMatrix);
+            }
+
+            if (showAnchors) {
+                anchorPoints.forEach((p, i) => {
+                    ctx.beginPath(); ctx.arc(p.x, p.y, 7, 0, 7);
+                    ctx.fillStyle = '#4f46e5'; ctx.fill();
+                    ctx.strokeStyle = 'white'; ctx.lineWidth = 1.5; ctx.stroke();
+                    ctx.fillStyle = 'white'; ctx.font = 'bold 9px sans-serif';
+                    ctx.textAlign = 'center'; ctx.fillText(i + 1, p.x, p.y + 3);
+                });
+            }
+        }
+
+        function drawShape(shape, matrix, selected = false) {
+            if (!matrix) return;
+            ctx.strokeStyle = shape.color; ctx.lineWidth = shape.width; ctx.fillStyle = shape.color;
+
+            if (selected) {
+                const b = getShapeBounds(shape);
+                const pts = [{x:b.minX,y:b.minY},{x:b.maxX,y:b.minY},{x:b.maxX,y:b.maxY},{x:b.minX,y:b.maxY}]
+                    .map(p => transformPoint(p, matrix));
+                ctx.save(); ctx.strokeStyle = '#6366f1'; ctx.lineWidth = 1; ctx.setLineDash([3, 3]);
+                ctx.beginPath(); pts.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+                ctx.closePath(); ctx.stroke(); ctx.restore();
+            }
+
+            const s = shape.start ? transformPoint(shape.start, matrix) : null;
+            const e = shape.end ? transformPoint(shape.end, matrix) : null;
+            const c = shape.center ? transformPoint(shape.center, matrix) : null;
+
+            switch (shape.type) {
+                case 'line': ctx.beginPath(); ctx.moveTo(s.x, s.y); ctx.lineTo(e.x, e.y); ctx.stroke(); break;
+                case 'arrow':
+                    const angle = Math.atan2(e.y - s.y, e.x - s.x);
+                    const head = Math.max(8, shape.width * 2.5);
+                    ctx.beginPath(); ctx.moveTo(s.x, s.y); ctx.lineTo(e.x, e.y); ctx.stroke();
+                    ctx.beginPath(); ctx.moveTo(e.x, e.y);
+                    ctx.lineTo(e.x - head * Math.cos(angle - 0.5), e.y - head * Math.sin(angle - 0.5));
+                    ctx.lineTo(e.x - head * Math.cos(angle + 0.5), e.y - head * Math.sin(angle + 0.5));
+                    ctx.closePath(); ctx.fill();
+                    break;
+                case 'rect':
+                    const p2 = transformPoint({x: shape.end.x, y: shape.start.y}, matrix);
+                    const p4 = transformPoint({x: shape.start.x, y: shape.end.y}, matrix);
+                    ctx.beginPath(); ctx.moveTo(s.x, s.y); ctx.lineTo(p2.x, p2.y); ctx.lineTo(e.x, e.y); ctx.lineTo(p4.x, p4.y); ctx.closePath(); ctx.stroke();
+                    break;
+                case 'ellipse':
+                    ctx.beginPath();
+                    for(let i=0; i<=40; i++) {
+                        const a = (i/40)*Math.PI*2;
+                        const p = transformPoint({ 
+                            x: (shape.start.x + shape.end.x)/2 + Math.abs(shape.end.x - shape.start.x)/2 * Math.cos(a),
+                            y: (shape.start.y + shape.end.y)/2 + Math.abs(shape.end.y - shape.start.y)/2 * Math.sin(a)
+                        }, matrix);
+                        if(i===0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
+                    }
+                    ctx.stroke();
+                    break;
+                case 'marker':
+                    ctx.save(); ctx.lineWidth = shape.width; ctx.beginPath();
+                    for(let i=0; i<=36; i++){
+                        const a = (i/36)*Math.PI*2;
+                        const p = transformPoint({x: shape.center.x + 20*Math.cos(a), y: shape.center.y + 20*Math.sin(a)}, matrix);
+                        if(i===0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
+                    }
+                    ctx.stroke(); ctx.restore();
+                    break;
+                case 'pointer':
+                    const sz = 20;
+                    const crs = [{x:c.x-sz,y:c.y-sz},{x:c.x+sz,y:c.y-sz},{x:c.x+sz,y:c.y+sz},{x:c.x-sz,y:c.y+sz}];
+                    const tps = crs.map(p => transformPoint(p, matrix));
+                    ctx.beginPath(); tps.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+                    ctx.closePath(); ctx.fill();
+                    break;
+                case 'triangle':
+                    const pt = transformPoint({x: (shape.start.x + shape.end.x)/2, y: shape.end.y}, matrix);
+                    const pr = transformPoint({x: shape.end.x, y: shape.start.y}, matrix);
+                    ctx.beginPath(); ctx.moveTo(s.x, s.y); ctx.lineTo(pr.x, pr.y); ctx.lineTo(pt.x, pt.y); ctx.closePath(); ctx.stroke();
+                    break;
+            }
+        }
+
+        // --- Interaction ---
+
+        function handleMouseDown(e) {
+            const pos = getMousePos(e); hideContextMenu();
+            if (currentTool === 'anchor') {
+                if (anchorPoints.length < 4) {
+                    anchorPoints.push(pos);
+                    if (anchorPoints.length === 4) {
+                        anchorPoints = sortPoints(anchorPoints);
+                        calculatePerspective();
+                    }
+                }
+                draw(); return;
+            }
+            if (currentTool === 'select') {
+                selectedShapeIndex = findClickedShape(pos);
+                if (selectedShapeIndex !== -1) {
+                    isDragging = true;
+                    dragStartPoint = transformPoint(pos, inverseHomographyMatrix);
+                }
+                draw(); return;
+            }
+            if (['marker', 'pointer'].includes(currentTool)) {
+                if (!homographyMatrix) return;
+                shapes.push({ type: currentTool, center: transformPoint(pos, inverseHomographyMatrix), color: currentColor, width: currentWidth });
+                undoBtn.disabled = false; draw();
+            } else if (homographyMatrix) {
+                isDrawing = true; startPoint = pos; currentPoint = pos; draw();
+            }
+        }
+
+        function handleMouseMove(e) {
+            const pos = getMousePos(e);
+            if (isDragging) {
+                const np = transformPoint(pos, inverseHomographyMatrix);
+                const dx = np.x - dragStartPoint.x, dy = np.y - dragStartPoint.y;
+                const s = shapes[selectedShapeIndex];
+                if (s.center) { s.center.x += dx; s.center.y += dy; }
+                if (s.start) { s.start.x += dx; s.start.y += dy; s.end.x += dx; s.end.y += dy; }
+                dragStartPoint = np; draw();
+            } else if (isDrawing) { currentPoint = pos; draw(); }
+        }
+
+        function handleMouseUp() {
+            if (isDragging) { isDragging = false; dragStartPoint = null; }
+            if (isDrawing) {
+                isDrawing = false;
+                shapes.push({ type: currentTool, start: transformPoint(startPoint, inverseHomographyMatrix), end: transformPoint(currentPoint, inverseHomographyMatrix), color: currentColor, width: currentWidth });
+                undoBtn.disabled = false; draw();
+            }
+        }
+
+        function calculatePerspective() {
+            const src = [{x:0,y:0}, {x:normalizedSize,y:0}, {x:normalizedSize,y:normalizedSize}, {x:0,y:normalizedSize}];
+            homographyMatrix = getHomography(src, anchorPoints);
+            inverseHomographyMatrix = invertMatrix(homographyMatrix);
+            toolButtons.forEach(btn => btn.id !== 'anchor-tool' && (btn.disabled = false));
+            instructionText.textContent = "2. Tools active. Drag to draw.";
+        }
+
+        function findClickedShape(pos) {
+            if (!inverseHomographyMatrix) return -1;
+            const np = transformPoint(pos, inverseHomographyMatrix);
+            for (let i = shapes.length - 1; i >= 0; i--) {
+                const b = getShapeBounds(shapes[i]);
+                if (np.x >= b.minX && np.x <= b.maxX && np.y >= b.minY && np.y <= b.maxY) return i;
+            }
+            return -1;
+        }
+
+        function getShapeBounds(s) {
+            if (s.center) return { minX: s.center.x-25, minY: s.center.y-25, maxX: s.center.x+25, maxY: s.center.y+25 };
+            return { minX: Math.min(s.start.x, s.end.x), minY: Math.min(s.start.y, s.end.y), maxX: Math.max(s.start.x, s.end.x), maxY: Math.max(s.start.y, s.end.y) };
+        }
+
+        function resizeCanvas() {
+            const { width, height } = container.getBoundingClientRect();
+            const ratio = backgroundImage.naturalWidth / backgroundImage.naturalHeight || 1.5;
+            let nw = width - 40, nh = nw / ratio;
+            if (nh > height - 40) { nh = height - 40; nw = nh * ratio; }
+            canvas.width = nw; canvas.height = nh;
+            handleClear();
+        }
+
+        function selectTool(t) {
+            currentTool = t; isDrawing = isDragging = false;
+            if (t !== 'select') selectedShapeIndex = -1;
+            toolButtons.forEach(b => b.classList.toggle('active', b.id.startsWith(t)));
+            draw();
+        }
+
+        function handleClear() {
+            anchorPoints = []; shapes = []; homographyMatrix = inverseHomographyMatrix = null;
+            undoBtn.disabled = true; selectedShapeIndex = -1;
+            toolButtons.forEach(b => b.id !== 'anchor-tool' && (b.disabled = true));
+            selectTool('anchor'); instructionText.textContent = "1. Place 4 anchors in any order"; draw();
+        }
+
+        function getMousePos(e) {
+            const r = canvas.getBoundingClientRect();
+            const cx = e.clientX ?? e.touches?.[0]?.clientX;
+            const cy = e.clientY ?? e.touches?.[0]?.clientY;
+            return { x: cx - r.left, y: cy - r.top };
+        }
+
+        function hideContextMenu() { contextMenu.classList.add('hidden'); }
+
+        // Events
+        window.addEventListener('resize', resizeCanvas);
+        canvas.addEventListener('mousedown', handleMouseDown);
+        canvas.addEventListener('mousemove', handleMouseMove);
+        canvas.addEventListener('mouseup', handleMouseUp);
+        canvas.addEventListener('touchstart', handleMouseDown);
+        canvas.addEventListener('touchmove', handleMouseMove);
+        canvas.addEventListener('touchend', handleMouseUp);
+        canvas.addEventListener('contextmenu', e => {
+            e.preventDefault();
+            const idx = findClickedShape(getMousePos(e));
+            if (idx !== -1) { selectedShapeIndex = idx; contextMenu.style.left = e.clientX+'px'; contextMenu.style.top = e.clientY+'px'; contextMenu.classList.remove('hidden'); draw(); }
+        });
+
+        toolButtons.forEach(b => b.addEventListener('click', () => selectTool(b.id.replace('-tool',''))));
+        colorPicker.addEventListener('input', e => currentColor = e.target.value);
+        lineWidthSlider.addEventListener('input', e => { currentWidth = e.target.value; lineWidthValue.textContent = e.target.value; });
+        undoBtn.addEventListener('click', () => { shapes.pop(); undoBtn.disabled = !shapes.length; draw(); });
+        clearBtn.addEventListener('click', handleClear);
+        toggleAnchorsCheckbox.addEventListener('change', e => { showAnchors = e.target.checked; draw(); });
+        toggleQuadCheckbox.addEventListener('change', e => { showPerspectiveQuad = e.target.checked; draw(); });
+        deleteShapeBtn.addEventListener('click', () => { shapes.splice(selectedShapeIndex, 1); selectedShapeIndex = -1; hideContextMenu(); draw(); });
+        window.addEventListener('keydown', e => { if (['Delete', 'Backspace'].includes(e.key) && selectedShapeIndex !== -1) { shapes.splice(selectedShapeIndex, 1); selectedShapeIndex = -1; draw(); }});
+        imageUpload.addEventListener('change', e => {
+            const f = e.target.files[0];
+            if (!f) return;
+            const r = new FileReader();
+            r.onload = ev => { backgroundImage.src = ev.target.result; };
+            r.readAsDataURL(f);
+        });
+    </script>
+</body>
+</html>
