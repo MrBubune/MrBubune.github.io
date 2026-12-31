@@ -1,0 +1,1034 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Design, edit and convert scoreboards for PES 2019 and PES 2021, in your browser."><title>PES Scoreboard Maker</title><style>
+:root{--bg:#14181d;--p:#1d232a;--l:#323b46;--t:#e8ecef;--m:#9fabb6;--a:#f2b84b}*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;height:100vh;display:flex;flex-direction:column;background:var(--bg);color:var(--t);font:14px/1.4 "Segoe UI",sans-serif}
+header{display:flex;gap:8px;align-items:center;padding:8px 14px;background:var(--p);border-bottom:1px solid var(--l);flex-wrap:wrap}header b{font-size:16px}header #game{color:var(--m);margin-right:auto}
+button,select,input:not([type=range]):not([type=checkbox]):not([type=color]){background:#29313a;color:var(--t);border:1px solid var(--l);border-radius:5px;padding:5px 9px;font:inherit;max-width:100%}button{cursor:pointer}button:hover{border-color:var(--m)}:focus-visible{outline:2px solid var(--a);outline-offset:1px}
+.main{background:var(--a);color:#1a1405;border-color:var(--a);font-weight:600}#work{flex:1;min-height:0;display:grid;grid-template-columns:220px 1fr 320px}
+#left,#controls{overflow:auto;padding:12px;background:var(--p)}#left{border-right:1px solid var(--l)}#controls{border-left:1px solid var(--l)}#mid{overflow:auto;padding:14px;min-width:0}
+.board{display:block;width:100%;text-align:left;margin-bottom:8px;padding:6px}.board canvas{width:100%;display:block;background:#4f7a4c;border-radius:3px;margin-bottom:4px}.board small{display:block;color:var(--m)}.board.on,#pages .on{border-color:var(--a)}.sub{display:block;margin-top:10px;color:var(--m)}
+#mid canvas{width:100%;display:block;border-radius:5px;touch-action:none}#tv{cursor:move}.bar{display:flex;gap:14px;align-items:center;margin:10px 0;flex-wrap:wrap}.bar label{display:flex;gap:5px;align-items:center}
+details{border-top:1px solid var(--l);padding:6px 0}summary{cursor:pointer;font-weight:600;padding:3px 0}.row{display:grid;grid-template-columns:112px 1fr auto;gap:8px;align-items:center;margin:6px 0}.row input,.row select{width:100%;min-width:0}.row input[type=checkbox]{width:17px;height:17px}.row input[type=color]{height:28px;padding:0;border:0;background:none}.row output{color:var(--m);min-width:34px;text-align:right}
+input{accent-color:var(--a)}.btns,.chips{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}.note{color:var(--m);margin:6px 0;font-size:13px}#msg{padding:7px 14px;border-top:1px solid var(--l);background:var(--p);min-height:35px}#msg.bad{background:#5b2020}#start{flex:1;display:grid;place-content:center;justify-items:start;gap:12px;max-width:620px;margin:auto}#start h1{margin:0;font-size:26px}#start p{margin:0;color:var(--m)}#left .btns button{flex:1}
+.pics{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}.pic{border:1px solid var(--l);border-radius:5px;padding:6px;min-width:0;font-size:12px}.pic.new{border-color:var(--a)}.pic canvas{width:100%;height:58px;object-fit:contain;display:block;background:repeating-conic-gradient(#59636e 0 25%,#707b87 0 50%) 0 0/14px 14px;border-radius:3px}.pic div{overflow-wrap:anywhere;margin:4px 0;color:var(--m)}.pic button,.pic select{font-size:12px;padding:3px 6px;margin:0 3px 3px 0}
+header a,#start a{color:var(--a)}
+</style></head><body><header><b>PES Scoreboard Maker</b><span id="game">No game file open</span><a href="tutorial.html" target="_blank">Tutorial</a><button id="undo">Undo</button><button id="redo">Redo</button><button id="save">Save designs</button><button id="load">Load designs</button><button id="other">Open game file</button><button id="folder">Export into folder</button><button id="zip" class="main">Export zip</button><input type="file" id="file" accept=".cpk" hidden><input type="file" id="loadf" accept=".json" hidden></header>
+<div id="start"><h1>Open your game's menu file first</h1><p>Choose <b>dt11_x64.cpk</b> in the <b>Data</b> folder of PES 2019 or PES 2021. The tool only reads it: the game itself is never changed, and nothing leaves this computer.</p><p>PES 2020 has the same file, but it could not be checked yet.</p><button class="main" onclick="document.querySelector('#file').click()">Choose dt11_x64.cpk</button><p>First time here? <a href="tutorial.html">Follow the tutorial</a>. Works best in Edge or Chrome on a computer.</p><p><small>Unofficial fan tool, not connected to Konami. It contains no game files: you use your own copy of the game.</small></p></div>
+<div id="work" hidden><div id="left"><div id="boards"></div><select id="add" aria-label="Add a scoreboard" style="width:100%"><option value="">Add a scoreboard…</option><option value="copy">Copy of this one</option></select><div class="btns"><button id="addfolder">Open a scoreboard folder</button><button id="addzip">Open zip or cpk</button></div><input type="file" id="folderf" webkitdirectory hidden><input type="file" id="zipf" accept=".zip,.cpk" hidden><input type="file" id="picf" accept="image/*" hidden><input type="file" id="picsf" accept="image/png" multiple hidden><div class="btns"><button id="del">Remove this one</button></div><label class="note">Export for <select id="loader"><option value="own">Sider (included module)</option><option value="server">Zlac's Scoreboard Server</option></select></label><br><label class="note"><input type="checkbox" id="alllic" checked> PES 2020/2021: also replace the league versions of the scoreboard</label></div>
+<div id="mid"><canvas id="close" width="1638" height="430"></canvas><div class="bar"><label><input type="checkbox" id="v-added"> Added time</label><label><input type="checkbox" id="v-cards"> Red cards</label><label><input type="checkbox" id="v-agg"> Aggregate score</label><label><input type="checkbox" id="v-long"> Extra time clock</label><button id="play">Play entrance</button></div><div class="btns" id="pages"><button data-v="match" class="on">Match</button><button data-v="pause">Pause screen</button><button data-v="half">Half time</button><button data-v="full">Full time</button></div><canvas id="tv" width="1920" height="1080"></canvas><p class="note">Drag single parts in the close-up; drag the whole scoreboard on the match picture. The pause, half time and name plate pictures use made-up names and numbers. The names and score are drawn with a similar font here; the game uses its own.</p></div><div id="controls"></div></div><div id="msg" role="status"></div>
+<script>
+/* PES Scoreboard Maker - file formats (PES 2019 / 2020 / 2021 match graphics).
+   CPK > WESYS (zlib) > "apk" wrapper > TXP2 container > textures, shapes and AFP animation clips.
+   TXP2/AFP layouts learned from DragonMinded's bemaniutils (Unlicense); the code here is our own.
+   Runs in a browser and in Node (tests). */
+(function (root) {
+'use strict';
+const td = new TextDecoder('utf-8'), dv = b => new DataView(b.buffer, b.byteOffset, b.byteLength);
+const cat = (...a) => { const o = new Uint8Array(a.reduce((n, x) => n + x.length, 0)); let p = 0; for (const x of a) { o.set(x, p); p += x.length; } return o; };
+const same = (a, b) => { if (a.length !== b.length) return false; for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false; return true; };
+const cstr = (b, o) => { let e = o; while (e < b.length && b[e]) e++; return td.decode(b.subarray(o, e)); };
+async function pump(b, stream) { return new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(stream)).arrayBuffer()); }
+const inflate = b => pump(b, new DecompressionStream('deflate')), deflate = b => pump(b, new CompressionStream('deflate'));
+
+/* ---------- WESYS ---------- */
+const isWesys = b => b.length > 16 && b[3] === 0x57 && b[4] === 0x45 && b[5] === 0x53 && b[6] === 0x59 && b[7] === 0x53;
+async function unpack(b) {
+  if (!isWesys(b)) return b;
+  const d = dv(b), n = d.getUint32(8, true), out = await inflate(b.subarray(16, 16 + n));
+  if (out.length !== d.getUint32(12, true)) throw Error('WESYS: wrong unpacked size');
+  return out;
+}
+async function pack(raw) {
+  const z = await deflate(raw), h = new Uint8Array(16), d = dv(h);
+  h.set([0xff, 0x10, 0x51, 0x57, 0x45, 0x53, 0x59, 0x53]); d.setUint32(8, z.length, true); d.setUint32(12, raw.length, true);
+  return cat(h, z);
+}
+
+/* ---------- CPK (read only). src: {size, read(offset, length) -> Uint8Array} ---------- */
+function utf(b) {
+  if (cstr4(b, 0) !== '@UTF') { b = b.slice(); let m = 0x5f; for (let i = 0; i < b.length; i++) { b[i] ^= m; m = (m * 0x15) & 255; } }
+  if (cstr4(b, 0) !== '@UTF') throw Error('CPK: table not understood');
+  const d = dv(b), ro = d.getUint16(10) + 8, S = d.getUint32(12) + 8, D = d.getUint32(16) + 8, nc = d.getUint16(24), rl = d.getUint16(26), nr = d.getUint32(28);
+  const rd = (p, t) => { switch (t) {
+    case 0: case 1: return [d.getUint8(p), p + 1]; case 2: case 3: return [d.getUint16(p), p + 2]; case 4: case 5: return [d.getUint32(p), p + 4];
+    case 6: case 7: return [Number(d.getBigUint64(p)), p + 8]; case 8: return [d.getFloat32(p), p + 4]; case 10: return [cstr(b, S + d.getUint32(p)), p + 4];
+    case 11: return [b.subarray(D + d.getUint32(p), D + d.getUint32(p) + d.getUint32(p + 4)), p + 8]; } throw Error('CPK: column type ' + t); };
+  let p = 32; const cols = [];
+  for (let i = 0; i < nc; i++) { const f = b[p++], n = cstr(b, S + d.getUint32(p)); p += 4; let c = null; if ((f & 0xf0) === 0x30) [c, p] = rd(p, f & 15); cols.push([n, f, c]); }
+  const rows = [];
+  for (let r = 0; r < nr; r++) { p = ro + r * rl; const o = {}; for (const [n, f, c] of cols) { if ((f & 0xf0) === 0x50) [o[n], p] = rd(p, f & 15); else o[n] = c; } rows.push(o); }
+  return rows;
+}
+const cstr4 = (b, o) => String.fromCharCode(b[o], b[o + 1], b[o + 2], b[o + 3]);
+function unlayla(s) {
+  const d = dv(s), us = d.getUint32(8, true), ho = d.getUint32(12, true), out = new Uint8Array(us + 256);
+  out.set(s.subarray(16 + ho, 16 + ho + 256)); let ip = 15 + ho, bits = 0, bl = 0, op = us + 255;
+  const g = n => { while (bl < n) { bits = ((bits << 8) | s[ip--]) >>> 0; bl += 8; } bl -= n; const v = (bits >>> bl) & ((1 << n) - 1); bits &= (1 << bl) - 1; return v; };
+  while (op >= 256) {
+    if (g(1)) { const off = g(13) + 3; let ln = 3, k = 0, v; const S = [2, 3, 5, 8]; for (; k < 4; k++) { v = g(S[k]); ln += v; if (v !== (1 << S[k]) - 1) break; }
+      if (k === 4) do { v = g(8); ln += v; } while (v === 255);
+      while (ln-- && op >= 256) { out[op] = out[op + off]; op--; } }
+    else out[op--] = g(8);
+  }
+  return out;
+}
+async function cpkOpen(src) {
+  const h = await src.read(0, 16); if (cstr4(h, 0) !== 'CPK ') throw Error('This is not a CPK archive');
+  const H = utf(await src.read(16, dv(h).getUint32(8, true)))[0], to = H.TocOffset, co = H.ContentOffset || to;
+  const t = await src.read(to, 16), files = new Map();
+  for (const r of utf(await src.read(to + 16, dv(t).getUint32(8, true)))) files.set((r.DirName ? r.DirName + '/' : '') + r.FileName, [Math.min(to, co) + r.FileOffset, r.FileSize]);
+  return { files, async get(n) { const e = files.get(n); if (!e) return null; const b = await src.read(e[0], e[1]); return cstr4(b, 0) === 'CRIL' ? unlayla(b) : b; } };
+}
+
+/* ---------- LZSS used for the textures ---------- */
+function unlz(s, n) {
+  const o = new Uint8Array(4096 + n), E = o.length; let q = 4096, i = 0;
+  while (i < s.length && q < E) { const f = s[i++];
+    for (let k = 0; k < 8 && i < s.length && q < E; k++) {
+      if (f >> k & 1) o[q++] = s[i++];
+      else { const h = s[i + 1], pos = s[i] | (h & 0xf0) << 4; i += 2; let m = (h & 15) + 3, r = q - (((4078 + q - 4096 - pos) & 4095) || 4096); while (m-- && q < E) o[q++] = o[r++]; }
+    } }
+  return o.slice(4096);
+}
+function lz(src) {
+  const n = src.length, b = new Uint8Array(n + 4096); b.set(src, 4096);
+  const head = new Int32Array(65536).fill(-1), prev = new Int32Array(n + 4096), out = new Uint8Array(n + (n >> 3) + 16), E = n + 4096;
+  const H = p => ((b[p] << 8 ^ b[p + 1] << 4 ^ b[p + 2]) * 40503 >>> 4) & 65535; let o = 0, p = 4096, fp = 0, bit = 8;
+  const add = q => { if (q + 2 < E) { const h = H(q); prev[q] = head[h]; head[h] = q; } };
+  while (p < E) {
+    if (bit === 8) { fp = o++; out[fp] = 0; bit = 0; }
+    let best = 0, at = 0;
+    if (p + 2 < E) { const max = Math.min(18, E - p); let q = head[H(p)], c = 48;
+      while (q >= 0 && p - q <= 4095 && c--) { if (b[q + best] === b[p + best]) { let m = 0; while (m < max && b[q + m] === b[p + m]) m++; if (m > best) { best = m; at = q; if (m === max) break; } } q = prev[q]; } }
+    if (best >= 3) { const r = (4078 + at - 4096) & 4095; out[o++] = r & 255; out[o++] = (r >> 4 & 0xf0) | (best - 3); while (best--) add(p++); }
+    else { out[fp] |= 1 << bit; out[o++] = b[p]; add(p++); }
+    bit++;
+  }
+  return out.slice(0, o);
+}
+
+/* ---------- textures: RGBA in memory ---------- */
+function texDecode(t) {
+  const d = dv(t), w = d.getUint16(16), h = d.getUint16(18), f = t[23], px = new Uint8ClampedArray(w * h * 4);
+  if (f === 0x15) for (let i = 0, p = 64; i < px.length; i += 4, p += 4) { px[i] = t[p + 1]; px[i + 1] = t[p + 2]; px[i + 2] = t[p + 3]; px[i + 3] = t[p]; }
+  else if (f === 0x1a) { const bw = w + 3 >> 2, bh = h + 3 >> 2, L = d;
+    for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) { const p = 64 + 16 * (y * bw + x), g = i => t[p + (i ^ 1)]; const a = [g(0), g(1)];
+      if (a[0] > a[1]) for (let i = 1; i < 7; i++) a.push(((7 - i) * a[0] + i * a[1]) / 7 | 0); else { for (let i = 1; i < 5; i++) a.push(((5 - i) * a[0] + i * a[1]) / 5 | 0); a.push(0, 255); }
+      const c = [L.getUint16(p + 8), L.getUint16(p + 10)].map(v => [(v >> 11) * 255 / 31, (v >> 5 & 63) * 255 / 63, (v & 31) * 255 / 31]); for (const k of [1, 2]) c.push(c[0].map((v, i) => ((3 - k) * v + k * c[1][i]) / 3));
+      for (let i = 0; i < 16; i++) { const X = x * 4 + (i & 3), Y = y * 4 + (i >> 2); if (X >= w || Y >= h) continue; const q = 3 * i, B = 2 + (q >> 3), ab = ((g(B) | (B < 7 ? g(B + 1) : 0) << 8) >> (q & 7)) & 7, ci = g(12 + (i >> 2)) >> 2 * (i & 3) & 3, o = 4 * (Y * w + X); px[o] = c[ci][0]; px[o + 1] = c[ci][1]; px[o + 2] = c[ci][2]; px[o + 3] = a[ab]; } } }
+  else return null;
+  return { w, h, px, fmt: f };
+}
+/* always written as plain 32-bit colour, a format the same files already use */
+function texEncode(im, head) {
+  const n = im.w * im.h * 4, o = new Uint8Array(64 + n), d = dv(o); o.set(head.subarray(0, 64)); d.setUint32(12, 64 + n); d.setUint16(16, im.w); d.setUint16(18, im.h); o[22] = 0x10; o[23] = 0x15;
+  for (let i = 0, p = 64; i < n; i += 4, p += 4) { o[p] = im.px[i + 3]; o[p + 1] = im.px[i]; o[p + 2] = im.px[i + 1]; o[p + 3] = im.px[i + 2]; }
+  return o;
+}
+
+/* ---------- TXP2 container ---------- */
+const FEAT = { 1: 2, 2: 1, 8: 2, 0x10: 1, 0x40: 2, 0x80: 1, 0x100: 2, 0x200: 1, 0x400: 1, 0x800: 2, 0x1000: 1, 0x2000: 2, 0x4000: 1, 0x8000: 1, 0x10000: 1, 0x20000: 1 };
+class Txp {
+  constructor(raw) {
+    const w = dv(raw); this.ho = w.getUint32(8, true); const len = w.getUint32(12, true); this.raw = raw; this.b = raw.slice(this.ho, this.ho + len); this.tail = raw.slice(this.ho + len);
+    if (cstr4(this.b, 0) !== 'TXP2') throw Error('Not a PES match graphics file (TXP2)');
+    /* files edited by hand often have a wrong length here; the game does not mind, so take everything there is */
+    if (dv(this.b).getUint32(12) !== len) { this.handmade = true; this.b = raw.slice(this.ho); this.tail = new Uint8Array(0); }
+    const d = this.d = dv(this.b);
+    const mask = d.getUint32(20); let p = 24; this.R = {}; for (let i = 0; i < 20; i++) { const f = 2 ** i; if (mask & f && FEAT[f]) { this.R[f] = [p, d.getUint32(p), FEAT[f] > 1 ? d.getUint32(p + 4) : 0]; p += 4 * FEAT[f]; } }
+    if (p !== d.getUint32(16) || !(mask & 4)) throw Error('Unknown kind of TXP2 file (features ' + mask.toString(16) + ')');
+    const R = this.R, ents = f => { const a = []; if (R[f]) for (let i = 0; i < R[f][1]; i++) { const o = R[f][2] + 12 * i; a.push({ e: o, name: d.getUint32(o) ? cstr(this.b, d.getUint32(o)) : '', len: d.getUint32(o + 4), off: d.getUint32(o + 8) }); } return a; };
+    this.tex = ents(1); this.shp = ents(0x2000); this.swf = ents(0x800);
+    this.regs = []; for (let i = 0; i < R[8][1]; i++) { const o = R[8][2] + 10 * i; this.regs.push({ o, tex: d.getUint16(o), l: d.getUint16(o + 2) / 2, t: d.getUint16(o + 4) / 2, r: d.getUint16(o + 6) / 2, b: d.getUint16(o + 8) / 2 }); }
+    this.regn = this.pman(0x10); this.regn.forEach((n, i) => { if (this.regs[i]) this.regs[i].name = n; }); this.pman(0x4000).forEach((n, i) => { if (this.shp[i]) this.shp[i].name = n; }); this.pman(0x1000).forEach((n, i) => { if (this.swf[i]) this.swf[i].name = n; });
+    this.img = {}; this.dirty = new Set(); this.clips = {};
+  }
+  pman(f) { const o = this.R[f][1], n = this.d.getUint32(o + 16), t = this.d.getUint32(o + 24), a = []; for (let i = 0; i < n; i++) a[this.d.getUint32(t + 12 * i + 4)] = cstr(this.b, this.d.getUint32(t + 12 * i + 8)); return a; }
+  texRaw(i) { const t = this.tex[i], n = this.d.getUint32(t.off), c = this.d.getUint32(t.off + 4); return c ? unlz(this.b.subarray(t.off + 8, t.off + 8 + c), n) : this.b.slice(t.off + 8, t.off + 8 + n); }
+  image(i) { if (!this.img[i]) { const t = this.texRaw(i); const m = texDecode(t); if (m) m.head = t.slice(0, 64); this.img[i] = m; } return this.img[i]; }
+  region(name) { name = name.replace(/_/g, '-'); return this.regs.find(r => r.name === name); }
+  /* give a picture its own, bigger place at the end of the texture. (The game draws it 1:1, so the size may be anything.) */
+  grow(name, w, h) { const r = this.region(name), im = this.image(r.tex), W = Math.max(im.w, w + 2), H = im.h + h + 2, px = new Uint8ClampedArray(W * H * 4); for (let y = 0; y < im.h; y++) px.set(im.px.subarray(4 * y * im.w, 4 * (y + 1) * im.w), 4 * y * W);
+    r.l = .5; r.t = im.h + 1.5; r.r = r.l + w - 1; r.b = r.t + h - 1; r.dirty = true; im.px = px; im.w = W; im.h = H; im.cv = null; this.dirty.add(r.tex); return r; }
+  shape(name) { const s = this.shp.find(s => s.name === name); return s ? geo(this.b.subarray(s.off, s.off + s.len)) : null; }
+  clip(name) { if (!this.clips[name]) { const i = this.swf.findIndex(s => s.name === name); if (i < 0) return null; const s = this.swf[i], q = this.R[0x20000][1] + 12 * i, io = this.d.getUint32(q + 8), il = this.d.getUint32(q + 4);
+      const c = new Clip(swaps(this.b.subarray(s.off, s.off + s.len), ops(this.b.subarray(io, io + il)))); c.ops = ops(this.b.subarray(io, io + il)); c.index = i; this.clips[name] = c; } return this.clips[name]; }
+  /* the order the game relies on: clips and shapes, then the byte order tables, then the textures */
+  misplaced() { const q = this.R[0x20000]; if (!q || !this.swf.length) return []; const T = q[1], bad = [...this.swf, ...this.shp].filter(s => s.off + s.len > T).map(s => s.name); let end = T; this.swf.forEach((s, i) => { const o = this.d.getUint32(T + 12 * i + 8); if (o < T) bad.push(s.name + ' table'); end = Math.max(end, o + this.d.getUint32(T + 12 * i + 4)); }); if (this.tex.some(t => t.off < end)) bad.push('texture'); return bad; }
+  /* back to bytes. Untouched parts keep their original bytes. */
+  build() {
+    const b0 = this.b.slice(), first = Math.min(b0.length, ...this.tex.map(t => t.off)), last = this.tex.length ? Math.max(...this.tex.map(t => t.off + t.len)) : 0; let extra = [];
+    for (const c of Object.values(this.clips)) if (c.dirty) {
+      const s = this.swf[c.index], data = swaps(c.b, c.ops); if (data.length === s.len) b0.set(data, s.off); else extra.push([s, data, c]); }
+    for (const r of this.regs) if (r.dirty) [r.l, r.t, r.r, r.b].forEach((v, i) => dv(b0).setUint16(r.o + 2 + 2 * i, Math.round(v * 2)));
+    if (!this.dirty.size && !extra.length) return cat(this.raw.slice(0, this.ho), b0, this.tail);
+    if (this.tex.length && last > b0.length) throw Error('Texture table points outside the file');
+    /* The game keeps only the part in front of the byte order tables and drops the rest after loading. So grown clips go right
+       in front of those tables, the tables and everything behind them move back, the textures stay last and are written again. */
+    const base = this.tex.length ? first : b0.length, T = this.R[0x20000] ? this.R[0x20000][1] : base, parts = [b0.slice(0, T)]; let n = T; const pad = () => { if (n & 3) { const k = 4 - (n & 3); parts.push(new Uint8Array(k)); n += k; } }, put = x => { parts.push(x); n += x.length; };
+    if (extra.length && T & 3) throw Error('Byte order tables are not where they are expected');
+    const at = extra.map(([s, data]) => { const o = n; put(data); pad(); return o; }), N = n - T, back = b0.slice(T, base), H0 = dv(parts[0]), H1 = dv(back), h = { setUint32: (o, v) => o < T ? H0.setUint32(o, v) : H1.setUint32(o - T, v) };
+    if (N) { for (const f of [0x400, 0x20000]) if (this.R[f]) { if (this.R[f][1] !== T) throw Error('Byte order tables are not where they are expected'); h.setUint32(this.R[f][0], T + N); } this.swf.forEach((s, i) => { const q = T + 12 * i; h.setUint32(q + 8, this.d.getUint32(q + 8) + N); }); }
+    put(back); pad();
+    extra.forEach(([s, data, c], i) => { h.setUint32(s.e + 4, data.length); h.setUint32(s.e + 8, at[i]); const inf = unops(c.ops), q = T + 12 * c.index; h.setUint32(q + 4, inf.length); h.setUint32(q + 8, n); put(inf); pad(); });
+    const order = this.tex.map((t, i) => i).sort((x, y) => this.tex[x].off - this.tex[y].off);
+    order.forEach((i, k) => { const t = this.tex[i]; let blob = b0.subarray(t.off, t.off + t.len);
+      if (this.dirty.has(i)) { const raw = texEncode(this.image(i), this.image(i).head), z = lz(raw), m = new Uint8Array(8); dv(m).setUint32(0, raw.length); dv(m).setUint32(4, z.length); blob = cat(m, z); }
+      h.setUint32(t.e + 4, blob.length); h.setUint32(t.e + 8, n); put(blob); if (k < order.length - 1 || !(b0.length & 3)) pad(); });
+    const body = cat(...parts); dv(body).setUint32(12, body.length); const H = this.raw.slice(0, this.ho); dv(H).setUint32(12, body.length, true);
+    return cat(H, body, new Uint8Array(-(this.ho + body.length) & 15));
+  }
+}
+/* byte swap table of a clip <-> list of [position, group size, number of groups] */
+function ops(inf) { const d = dv(inf), o = []; let p = 0; for (let i = 0; i + 1 < inf.length; i += 2) { const w = d.getUint16(i, true); if (!w) break; p += (w & 127) * 2; const t = w >> 13, n = w >> 7 & 63; if (!t) { p += 256 * n; continue; } const g = [0, 2, 4, 8][t]; if (!g) throw Error('swap type ' + t); o.push([p, g, n + 1]); p += g * (n + 1); } return o; }
+function unops(o) { const w = []; let p = 0; for (let [at, g, n] of o) { while (n > 0) { let skip = (at - p) / 2; while (skip > 127) { const k = Math.min(63, skip >> 7); w.push(k << 7); skip -= 128 * k; } const m = Math.min(64, n); w.push((g === 8 ? 3 : g / 2) << 13 | (m - 1) << 7 | skip); at += g * m; p = at; n -= m; } } w.push(0); const b = new Uint8Array(2 * w.length), d = dv(b); w.forEach((v, i) => d.setUint16(2 * i, v, true)); return b; }
+function swaps(b, o) { b = b.slice(); for (const [p, g, n] of o) for (let i = 0; i < n; i++) b.subarray(p + g * i, p + g * i + g).reverse(); return b; }
+function geo(b) { const d = dv(b), nv = d.getUint16(20), vo = d.getUint32(32), v = []; for (let i = 0; i < nv; i++) v.push([d.getFloat32(vo + 8 * i), d.getFloat32(vo + 8 * i + 4)]); const X = v.map(a => a[0]), Y = v.map(a => a[1]); return { x: Math.min(...X), y: Math.min(...Y), w: Math.max(...X) - Math.min(...X), h: Math.max(...Y) - Math.min(...Y) }; }
+
+/* ---------- AFP clip ---------- */
+class Clip {
+  constructor(b) { this.b = b; this.parse(); }
+  parse() {
+    const d = this.d = dv(this.b); if (d.getUint32(4, true) !== this.b.length || d.getUint16(8, true) !== 0x200) throw Error('Clip header not understood');
+    this.w = d.getUint16(18, true); this.h = d.getUint16(22, true); this.so = d.getUint32(48, true); const ss = d.getUint32(52, true); this.sb = this.b.slice(this.so, this.so + ss).map((c, i) => c - 128 - i);
+    this.name = cstr(this.sb, d.getUint16(10, true)); this.defs = {}; this.places = []; this.root = this.table(d.getUint32(36, true), [], null);
+  }
+  str(o) { return cstr(this.sb, o); }
+  table(base, chain, sid) {
+    const d = this.d, u2 = o => d.getUint16(o, true), u4 = o => d.getUint32(o, true), t = { base, sid, labels: {}, frames: [], nf: u4(base + 4) }, nt = u4(base + 8), fr = [];
+    for (let i = 0, o = base + u4(base + 12); i < u2(base + 2); i++) t.labels[this.str(u2(o + 4 * i + 2))] = u2(o + 4 * i);
+    for (let i = 0, o = base + u4(base + 16); i < t.nf; i++) { fr.push([u4(o + 4 * i) & 0xfffff, u4(o + 4 * i) >>> 20]); t.frames.push([]); }
+    const at = []; fr.forEach(([s, n], i) => { for (let k = s; k < s + n; k++) at[k] = i; });
+    for (let i = 0, p = base + u4(base + 20); i < nt; i++) { const v = u4(p), id = v >>> 22, n = v & 0x3fffff, o = p + 4; let x = null;
+      if (id === 0x79) { const s = u2(o + 2); this.defs[s] = { sprite: this.table(u2(o) & 1 ? o + u4(o + 4) : o + 4, [...chain, p], s) }; }
+      else if (id === 0x84) this.defs[u2(o + 2)] = { shape: this.name + '_shape' + u2(o + 2) };
+      else if (id === 0x83) this.defs[u2(o + 4)] = { image: this.str(u2(o + 6)) };
+      else if (id === 0x7f) { x = this.place(o, n, at[i]); x.sid = sid; x.tag = p; x.chain = chain; x.base = base; this.places.push(x); }
+      else if (id === 0x80) x = { remove: 1, depth: u2(o + 2), id: u2(o) };
+      if (x && at[i] !== undefined) t.frames[at[i]].push(x);
+      p += 4 + (n + 3 & ~3); }
+    return t;
+  }
+  place(o, n, frame) {
+    const d = this.d, f = d.getUint32(o, true), r = { o, n, flags: f, depth: d.getUint16(o + 4, true), id: d.getUint16(o + 6, true), frame, at: {} }; let p = o + 8, hi = 0; if (f >>> 31) { hi = d.getUint32(p, true); p += 4; }
+    const g = (k, c, sz, get, sc) => { r.at[k] = p; r[k] = []; for (let i = 0; i < c; i++, p += sz) r[k].push(get(p) / sc); }, i4 = q => d.getInt32(q, true), i2 = q => d.getInt16(q, true), u2 = q => d.getUint16(q, true), al = () => { p = o + (p - o + 3 & ~3); };
+    if (f & 2) { r.srcAt = p; r.src = u2(p); p += 2; } if (f & 16) p += 2; if (f & 32) { r.name = this.str(u2(p)); p += 2; } if (f & 64) { r.mask = u2(p); p += 2; } if (f & 0x20000) p++; al();
+    if (f & 0x100) g('scale', 2, 4, i4, 1024); if (f & 0x200) g('rot', 2, 4, i4, 1024); r.posAt = p; if (f & 0x400) g('pos', 2, 4, i4, 20); if (f & 0x800) g('mulw', 4, 2, i2, 255); if (f & 0x1000) g('addw', 4, 2, i2, 255);
+    r.colAt = p; const col = k => { r.at[k] = p; r[k] = [this.b[p + 3], this.b[p + 2], this.b[p + 1], this.b[p]]; p += 4; }; if (f & 0x2000) col('mul'); if (f & 0x4000) col('add');
+    if (f & 128) p += d.getUint32(p + 4, true); if (f & 0x10000) p += u2(p + 2); if (f & 0x1000000) g('org', 2, 4, i4, 20); if (hi & 2) p += 4;
+    if (f & 0x40000) g('scale', 2, 2, i2, 32768); if (f & 0x80000) g('rot', 2, 2, i2, 32768); r.end = p - o; r.damaged = r.end > n; return r;
+  }
+  /* damaged: a hand-edited record whose fields run into the next one; writing there would break that one */
+  set(pl, k, v) { const d = this.d, o = pl.at[k]; if (o === undefined || pl.damaged) return false; this.dirty = true;
+    if (k === 'pos') v.forEach((x, i) => d.setInt32(o + 4 * i, Math.round(x * 20), true));
+    else if (k === 'scale' && pl.flags & 0x100) v.forEach((x, i) => d.setInt32(o + 4 * i, Math.round(x * 1024), true));
+    else if (k === 'scale') { if (v.some(x => Math.abs(x) >= 1)) throw Error('scale of 1 or more does not fit this record'); v.forEach((x, i) => d.setInt16(o + 2 * i, Math.round(x * 32768), true)); }
+    else if (k === 'mul' || k === 'add') v.forEach((x, i) => { this.b[o + 3 - i] = x; });
+    else throw Error(k); pl[k] = v.slice(); return true; }
+  /* let a record show another picture */
+  setSrc(pl, id) { if (pl.srcAt === undefined || pl.damaged) return; this.d.setUint16(pl.srcAt, id, true); pl.src = id; this.dirty = true; }
+  /* give a record a tint it does not have yet (PES 2021 text): 8 bytes more, everything behind moves */
+  addTint(pl, rgb) {
+    if ((pl.flags & 0x7800) === 0x2000) return this.insert(pl, pl.at.mul + 4, [0, rgb[2], rgb[1], rgb[0]], 0x4000);
+    if (pl.flags & 0x7800) throw Error('record already has a colour'); this.insert(pl, pl.colAt, [0xff, 0, 0, 0, 0, rgb[2], rgb[1], rgb[0]], 0x6008); }
+  /* the same for a size (1 = unchanged) */
+  addScale(pl) { if (pl.flags & 0x40100 || !pl.at.pos) throw Error('record cannot take a size'); this.insert(pl, pl.at.pos, [0, 4, 0, 0, 0, 4, 0, 0], 0x104); }
+  addPos(pl) { if (pl.flags & 0x400) return; this.insert(pl, pl.posAt, [0, 0, 0, 0, 0, 0, 0, 0], 0x404); }
+  insert(pl, at, bytes, flags) { const N = bytes.length, d0 = this.d;
+    const sh = o => { const v = d0.getUint32(o, true); if (v > at || v === at && o !== 0) d0.setUint32(o, v + N, true); };
+    for (const o of [36, 40, 44, 48, 56]) if (o !== 56 || d0.getUint32(12, true) & 4) sh(o);
+    d0.setUint32(4, this.b.length + N, true); d0.setUint32(pl.o, pl.flags | flags, true);
+    for (const t of [pl.tag, ...pl.chain]) { const v = d0.getUint32(t, true); d0.setUint32(t, v + N, true); }
+    /* offsets inside a table count from the table's start; only those that point behind the insertion move */
+    const seen = new Set(), walk = t => { if (seen.has(t.base)) return; seen.add(t.base); if (t.base < at) for (const o of [12, 16, 20]) if (t.base + d0.getUint32(t.base + o, true) > at) d0.setUint32(t.base + o, d0.getUint32(t.base + o, true) + N, true); };
+    walk(this.root); for (const x of Object.values(this.defs)) if (x.sprite) walk(x.sprite);
+    this.b = cat(this.b.subarray(0, at), new Uint8Array(bytes), this.b.subarray(at)); this.dirty = true;
+    const o2 = []; let done = false; const ins = () => { if (!done) { o2.push([at, 4, N / 4]); done = true; } };
+    for (const [p, g, n] of this.ops) { if (p >= at) { ins(); o2.push([p + N, g, n]); } else if (p + g * n <= at) o2.push([p, g, n]); else { const k = (at - p) / g; if (k !== Math.floor(k)) throw Error('insertion inside a number'); o2.push([p, g, k]); ins(); o2.push([at + N, g, n - k]); } } ins(); this.ops = o2;
+    this.parse();
+  }
+}
+root.PES = { unpack, pack, cpkOpen, Txp, Clip, texDecode, texEncode, lz, unlz, ops, unops, swaps, cat, same, utf, inflate, deflate };
+if (typeof module !== 'undefined') module.exports = root.PES;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+
+</script>
+<script>
+/* PES Scoreboard Maker - turns a design into changes to the game's files, and draws the result.
+   Coordinates: 1080p pixels, 0/0 = middle of the scoreboard. */
+(function (root) {
+'use strict';
+const P = root.PES;
+const hex = h => [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16)), toHex = a => '#' + a.map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
+const mix = (a, b, k) => { a = hex(a); b = hex(b); return toHex(a.map((v, i) => v + (b[i] - v) * k)); }, lum = h => { const c = hex(h); return (c[0] * .299 + c[1] * .587 + c[2] * .114) / 255; };
+const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+
+/* ---------- finding the parts of a scoreboard clip ---------- */
+const BIG = c => Object.values(c.defs).map(d => d.sprite).filter(Boolean).sort((a, b) => b.nf - a.nf)[0];
+/* the table holds the middles of the outer pixels, so a picture is one pixel bigger than right minus left */
+const rsize = r => [r.r - r.l + 1, r.b - r.t + 1];
+const ALIAS = { home: 'teamNameHome', away: 'teamNameAway', scoreH: 'teamScore_home', scoreA: 'teamScore_away', emblem: 'emblemCompe', clock: 'time_texts_motion', losstime: 'losstime', cards: 'cardNum', team: 'teamColor', logo: 'logo' };
+/* the added time box lies on layer 5 in both games */
+const addedBox = kids => kids.find(p => p.depth === 5 && !p.name && p.pos) || kids.find(p => p.pos && p.pos[1] > 0 && !p.name);
+function parts(t) {
+  const c = t.clip('game2d_score'); if (!c) return null; const win = BIG(c), f0 = win.frames[0], k = {};
+  for (const [a, n] of Object.entries(ALIAS)) { const p = f0.find(p => p.name === n); if (!p) return null; k[a] = p; }
+  const pic = p => { let d = p && c.defs[p.src]; for (let i = 0; d && i < 6; i++) { if (d.image) return d.image; if (!d.sprite) return null; d = c.defs[d.sprite.frames[0][0].src]; } return null; };
+  k.plate = f0.find(p => /plate(BlueWhite|Main)$/.test(pic(p) || '')); if (!k.plate) return null;
+  const clockImg = pic(k.clock), lt = c.defs[k.losstime.src].sprite, kids = lt.frames[0], addImg = pic(addedBox(kids));
+  return { c, win, k, pic, lt, kids, tc: c.defs[k.team.src].sprite, cards: c.defs[k.cards.src].sprite, img: { plate: pic(k.plate), clock: clockImg, added: addImg, tc0: null } };
+}
+/* box of a placed item in its first frame */
+function box(t, c, src, want) {
+  const d = c.defs[src]; if (!d) return null; if (d.image) { const r = t.region(d.image); return r ? [0, 0, ...rsize(r)] : null; } if (d.shape) { const g = t.shape(d.shape); return g && [g.x, g.y, g.x + g.w, g.y + g.h]; }
+  let o = null; for (const p of d.sprite.frames[0]) { if (p.mul && p.mul[3] === 0 || want && !want(p)) continue; const b = box(t, c, p.src); if (!b) continue; const s = p.scale || [1, 1], q = p.pos || [0, 0], X = [b[0] * s[0] + q[0], b[2] * s[0] + q[0]], Y = [b[1] * s[1] + q[1], b[3] * s[1] + q[1]], n = [Math.min(...X), Math.min(...Y), Math.max(...X), Math.max(...Y)]; o = o ? [Math.min(o[0], n[0]), Math.min(o[1], n[1]), Math.max(o[2], n[2]), Math.max(o[3], n[3])] : n; }
+  return o;
+}
+const placed = (t, c, p, want) => { const b = box(t, c, p.src, want), s = p.scale || [1, 1], q = p.pos || [0, 0]; return [b[0] * s[0] + q[0], b[1] * s[1] + q[1], b[2] * s[0] + q[0], b[3] * s[1] + q[1]]; };
+const mid = b => [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2];
+function original(t) {
+  const q = parts(t); if (!q) return null; const { c, k } = q, m = a => mid(placed(t, c, k[a])), pr = t.region(q.img.plate), cr = t.region(q.img.clock), co = k.clock.pos, lo = k.losstime.pos, ad = addedBox(q.kids), ar = t.region(q.pic(ad));
+  return { home: m('home'), away: m('away'), scoreH: m('scoreH'), scoreA: m('scoreA'), emblem: mid(placed(t, c, k.emblem, p => p.name === 'emblemCompe')), plate: [...k.plate.pos, ...rsize(pr)], clock: [co[0] + rsize(cr)[0] / 2, co[1] + rsize(cr)[1] / 2], added: [lo[0] + ad.pos[0] + rsize(ar)[0] / 2, lo[1] + ad.pos[1] + rsize(ar)[1] / 2], clockSize: rsize(cr), addedSize: rsize(ar), sameBox: q.img.clock === q.img.added };
+}
+
+/* ---------- which files make a scoreboard ---------- */
+const DIR = 'common/menu/licence/';
+function licences(names) { const o = []; for (const n of names) { const m = n.match(/licence\/game2d(\w+)Layout\.bin$/); if (m) o.push(m[1]); } return o; }
+const fileSet = (lic, names) => { const has = n => names.includes(DIR + n); return { main: ['game2d' + lic + '.bin', 'game2d' + lic + '2.bin'].filter(has), layout: ['game2d' + lic + 'Layout.bin'].filter(has), rest: ['licenceTexture' + lic + '.bin', 'game2d' + lic + 'Pk.bin', 'game2d' + lic + 'CompeWinner.bin', 'game2d' + lic + 'Enter.bin'].filter(has) }; };
+function detect(names) { if (names.some(n => /game2dPes2\.bin$/.test(n))) return '2021'; if (names.some(n => /game2dPesLayout\.bin$/.test(n)) && !names.some(n => /game2d(Ucl|England|Euro)\.bin$/.test(n))) return '2019'; return '2020'; }
+
+/* ---------- painting ---------- */
+function shapePath(g, kind, x0, y0, x1, y1, r) {
+  const h = y1 - y0, w = x1 - x0; r = Math.max(0, Math.min(r, h / 2, w / 2)); g.beginPath();
+  if (kind === 'pill') g.roundRect(x0, y0, w, h, Math.min(h, w) / 2); else if (kind === 'round') g.roundRect(x0, y0, w, h, r); else if (kind === 'tab') g.roundRect(x0, y0, w, h, [r, r, 0, 0]);
+  else if (kind === 'slant') { const s = h * .32; g.moveTo(x0 + s, y0); g.lineTo(x1, y0); g.lineTo(x1 - s, y1); g.lineTo(x0, y1); g.closePath(); }
+  else if (kind === 'cut') { g.moveTo(x0 + r, y0); g.lineTo(x1, y0); g.lineTo(x1, y1 - r); g.lineTo(x1 - r, y1); g.lineTo(x0, y1); g.lineTo(x0, y0 + r); g.closePath(); }
+  else g.rect(x0, y0, w, h);
+}
+function plate(g, s, b, extra) {
+  const [x0, y0, x1, y1] = b, e = s.edgeW || 0; shapePath(g, s.shape, x0 + e / 2, y0 + e / 2, x1 - e / 2, y1 - e / 2, s.radius || 0);
+  const gr = s.dir === 'h' ? g.createLinearGradient(x0, 0, x1, 0) : g.createLinearGradient(0, y0, 0, y1); gr.addColorStop(0, s.color); gr.addColorStop(1, s.color2 || s.color);
+  g.save(); g.globalAlpha = s.alpha ?? 1; g.fillStyle = gr; g.fill(); g.restore(); g.save(); g.clip(); if (extra) extra(g);
+  if (s.accent && s.accentW) { g.fillStyle = s.accent; const w = s.accentW; if (s.accentAt === 'top') g.fillRect(x0, y0, x1 - x0, w + e); else if (s.accentAt === 'bottom') g.fillRect(x0, y1 - w - e, x1 - x0, w + e); else if (s.accentAt === 'left') g.fillRect(x0, y0, w + e, y1 - y0); }
+  g.restore(); if (e) { shapePath(g, s.shape, x0 + e / 2, y0 + e / 2, x1 - e / 2, y1 - e / 2, s.radius || 0); g.lineWidth = e; g.strokeStyle = s.edge; g.stroke(); }
+}
+/* paint one picture of a texture; draw(g) uses the picture's own pixels, 0/0 = top left */
+function paint(t, name, draw) {
+  const r = t.region(name); if (!r) return false; const im = t.image(r.tex), x = Math.floor(r.l), y = Math.floor(r.t), w = Math.min(im.w - x, Math.ceil(r.r) - x), h = Math.min(im.h - y, Math.ceil(r.b) - y), cv = canvas(w, h), g = cv.getContext('2d', { willReadFrequently: true });
+  draw(g, w, h); const px = g.getImageData(0, 0, w, h).data; bleed(px, w, h);
+  for (let j = 0; j < h; j++) im.px.set(px.subarray(j * w * 4, (j + 1) * w * 4), 4 * ((y + j) * im.w + x)); t.dirty.add(r.tex); im.cv = null; return true;
+}
+/* give invisible pixels the colour of their neighbours, so edges get no dark fringe */
+function bleed(px, w, h) { for (let pass = 0; pass < 3; pass++) { const src = px.slice(); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = 4 * (y * w + x); if (src[i + 3] || src[i] | src[i + 1] | src[i + 2]) continue; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + a, Y = y + b; if (X < 0 || Y < 0 || X >= w || Y >= h) continue; const j = 4 * (Y * w + X); if (src[j + 3] || src[j] | src[j + 1] | src[j + 2]) { px[i] = src[j]; px[i + 1] = src[j + 1]; px[i + 2] = src[j + 2]; break; } } } } }
+
+/* ---------- text colour ---------- */
+const isText = (p, win) => win ? /^teamScore_/.test(p.name || '') : /^teamName_(home|away)$|^losstime$|^aggregate_numbers_|^teamScore_(home|away)$/.test(p.name || '');
+/* records that need a tint but cannot hold one get 8 bytes more; done once per file, then all is in place */
+function makeRoom(t) {
+  const c = t.clip('game2d_score'); if (!c || !parts(t)) return 0; let n = 0;
+  /* a record needs the field if it brings in a text, or if it changes a text's fading: that would reset its colour */
+  const todo = () => { const q = parts(t); for (const d of Object.values(c.defs)) { if (!d.sprite) continue; const deep = d.sprite.frames[0].filter(p => isText(p, d.sprite === q.win)).map(p => p.depth); for (const f of d.sprite.frames) for (const p of f) if (deep.includes(p.depth) && !p.remove && !p.damaged && !p.add && !p.mulw && (p.mul || p.flags & 8 || p.src !== undefined && !(p.flags & 1))) return p; } };
+  for (let p; (p = todo()) && n < 200; n++) c.addTint(p, [255, 255, 255]);
+  /* the clock boxes need a position before they can grow */
+  for (let p; (p = (q => q.c.places.find(p => p.src !== undefined && !p.damaged && !p.pos && c.defs[p.src] && [q.img.clock, q.img.added].includes(c.defs[p.src].image)))(parts(t))) && n < 200; n++) c.addPos(p);
+  for (let p; (p = parts(t).tc.frames[0].find(p => /TeamColor_/.test(p.name || '') && !p.scale && p.pos)) && n < 200; n++) c.addScale(p); return n;
+}
+function tint(c, p, rgb) { if (!p.add || !p.mul) return; c.set(p, 'mul', [0, 0, 0, p.mul[3]]); c.set(p, 'add', [...rgb, 0]); }
+
+/* ---------- the edits ---------- */
+function applyMain(t, d) {
+  const q = parts(t); if (!q) throw Error('This scoreboard is built differently and is not supported yet'); const O = original(t), { c, k, win } = q, E = d.el, kx = 1, X = a => a;
+  const move = (a, D) => { for (const f of win.frames) for (const p of f) if (!p.remove && p.depth === k[a].depth && p.pos) c.set(p, 'pos', [p.pos[0] + D[0], p.pos[1] + D[1]]); }, dl = (a, b) => { const x = X(E[a]); return [x[0] - O[b || a][0], x[1] - O[b || a][1]]; };
+  for (const a of ['home', 'away', 'scoreH', 'scoreA', 'clock']) move(a, dl(a));
+  const D = dl('clock'); move('losstime', D); const A = dl('added'), dA = [A[0] - D[0], A[1] - D[1]];
+  const low = q.kids.filter(p => p.pos && p.pos[1] > 0).map(p => p.depth); for (const f of q.lt.frames) for (const p of f) { if (p.pos && low.includes(p.depth)) c.set(p, 'pos', [p.pos[0] + dA[0], p.pos[1] + dA[1]]); }
+  /* red card marks stay above the names */
+  const H = dl('home'), W = dl('away'), cy = d.plate.y0 + 27; const K = d.skin && d.skin.cards; if (K) { const z = k.cards.pos || [0, 0]; move('cards', [K.home[0] - z[0], K.home[1] - z[1]]); if (K.away) for (const p of q.cards.frames[0]) if (p.name === 'cardNum_away') c.set(p, 'pos', K.away); }
+  else { move('cards', [H[0], cy]); for (const p of q.cards.frames[0]) if (p.name === 'cardNum_away') c.set(p, 'pos', [p.pos[0] + W[0] - H[0], p.pos[1]]); }
+  /* competition emblem: scaled around its middle */
+  const es = d.emblem.show ? d.emblem.size / 42 : .002, eD = dl('emblem'), eb = box(t, c, k.emblem.src, p => p.name === 'emblemCompe'); let last = k.emblem.scale;
+  for (const f of win.frames) for (const p of f) if (!p.remove && p.depth === k.emblem.depth && p.pos) { const s = p.scale || last; last = s; const m = [p.pos[0] + (eb[0] + eb[2]) / 2 * s[0], p.pos[1] + (eb[1] + eb[3]) / 2 * s[1]], S = s.map(v => Math.min(v * es, p.flags & 0x100 ? 9 : .999)); if (p.scale) c.set(p, 'scale', S); c.set(p, 'pos', [m[0] + eD[0] - (eb[0] + eb[2]) / 2 * S[0], m[1] + eD[1] - (eb[1] + eb[3]) / 2 * S[1]]); }
+  /* team colour marks */
+  const tp = k.team.pos || [0, 0], R = teamRects(d), ord = ['firstTeamColor_home', 'secondTeamColor_home', 'firstTeamColor_away', 'secondTeamColor_away'];
+  /* use only the inside of the small white picture, so stretching it leaves no soft ends */
+  const form = {}; if (d.skin && m0(d) === 'skin') for (const p of q.tc.frames[0]) { const i = ord.indexOf(p.name); if (i >= 0) form[q.pic(p)] = i % 2 ? d.skin.teamB : d.skin.teamA; }
+  for (const n of new Set(q.tc.frames[0].map(q.pic))) { const r = t.region(n); if (!r) continue; if (form[n] && form[n].img) { t.grow(n, form[n].w, form[n].h); paint(t, n, (g, w, h) => g.drawImage(form[n].img, 0, 0, w, h)); continue; } paint(t, n, (g, w, h) => { g.fillStyle = '#fff'; g.fillRect(-1, -1, w + 3, h + 3); }); r.l += .5; r.r -= .5; r.t += .5; r.b -= .5; r.dirty = true; }
+  for (const p of q.tc.frames[0]) { const i = ord.indexOf(p.name); if (i < 0) continue; const img = q.pic(p), rs = rsize(t.region(img)); let r = R[i]; const fl = m0(d) === 'skin' && d.skin.flip && d.skin.flip[i] && p.scale; c.set(p, 'pos', [r[0] * kx + (fl ? r[2] : 0) - tp[0], r[1] - tp[1]]); if (p.scale) c.set(p, 'scale', [(fl ? -1 : 1) * Math.max(.002, r[2] * kx / rs[0]), Math.max(.002, r[3] / rs[1])]); }
+  /* text */
+  const T = { names: hex(d.names.color), score: hex(d.score.color), added: hex(O.sameBox && !(d.skin && d.skin.at) ? d.clock.text : d.added.text) };
+  for (const D of Object.values(c.defs)) if (D.sprite) for (const b of D.sprite.frames[0]) if (isText(b, D.sprite === win)) { const col = /^teamScore/.test(b.name) ? T.score : /^teamName/.test(b.name) ? T.names : T.added; for (const f of D.sprite.frames) for (const p of f) if (p.depth === b.depth) tint(c, p, col); }
+  const dbl = findDouble(c, .688); if (dbl) { c.d.setFloat64(dbl, d.score.size, true); c.dirty = true; }
+  /* pictures */
+  const [px, py, pw, ph] = O.plate; const B = plateBox(d), big = B[0] < px || B[1] < py || B[2] > px + pw || B[3] > py + ph;
+  if (big) { const nx = Math.min(px, Math.floor(B[0])), ny = Math.min(py, Math.floor(B[1])), W = Math.max(px + pw, Math.ceil(B[2])) - nx, H = Math.max(py + ph, Math.ceil(B[3])) - ny; t.grow(q.img.plate, W, H); move('plate', [nx - px, ny - py]); paint(t, q.img.plate, g => { g.translate(-nx, -ny); drawPlate(g, d); }); }
+  else paint(t, q.img.plate, (g, w, h) => { g.scale(w / pw, h / ph); g.translate(-px, -py); drawPlate(g, d); });
+  /* clock and added time boxes grow around their middle */
+  const fit = (n, w, h) => { const [w0, h0] = rsize(t.region(n)), W = Math.max(w0, w + 2), H = Math.max(h0, h + 2); if (w <= w0 && h <= h0) return; const nw = W + (W - w0 & 1), nh = H + (H - h0 & 1); t.grow(n, nw, nh); for (const sp of [c.root, ...Object.values(c.defs).map(x => x.sprite).filter(Boolean)]) { const on = {}; for (const f of sp.frames) for (const p of f) { if (p.remove) { delete on[p.depth]; continue; } if (p.src !== undefined) on[p.depth] = (c.defs[p.src] || {}).image === n; if (on[p.depth] && p.pos) c.set(p, 'pos', [p.pos[0] - (nw - w0) / 2, p.pos[1] - (nh - h0) / 2]); } } };
+  if (d.skin && d.skin.at) root.PK.placeClock(t, d); else {
+  const cw = d.clock.w || 110, ch = d.clock.h || 36, aw = d.added.w || 110, ah = d.added.h || 36; fit(q.img.clock, cw, ch); if (!O.sameBox) fit(q.img.added, aw, ah);
+  paint(t, q.img.clock, (g, w, h) => { const x = Math.max(0, (w - cw) / 2), y = Math.max(0, (h - ch) / 2); boxOf(g, d, 'clock', [x, y, w - x, h - y]); }); if (!O.sameBox) paint(t, q.img.added, (g, w, h) => { const x = Math.max(0, (w - aw) / 2), y = Math.max(0, (h - ah) / 2); boxOf(g, d, 'added', [x, y, w - x, h - y]); });
+  }
+  for (const r of t.regs) { const m = /^MatchPlate-texFont-(\w+)$/.exec(r.name || ''); if (!m) continue; const ch = { colon: ':', plus: '+', hyphen: '-', bracket: '(' }[m[1]] || m[1].replace('digit', ''); const own = d.skin && d.skin.digits && d.skin.digits[m[1]]; paint(t, r.name, (g, w, h) => own && own.img ? g.drawImage(own.img, 0, 0, w, h) : glyph(g, ch, d.clock, w, h)); }
+}
+const m0 = d => d.team.mode;
+/* a box: drawn, or the picture taken from an opened scoreboard */
+function boxOf(g, d, k, b) { const s = d.skin && d.skin[k]; if (s && s.img) g.drawImage(s.img, b[0], b[1], b[2] - b[0], b[3] - b[1]); else plate(g, d[k], b); }
+function glyph(g, ch, s, w, h) { g.fillStyle = s.text; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.font = `${s.weight || 600} ${s.size || 26}px "${s.font}", Bahnschrift, Arial, sans-serif`; const m = g.measureText(ch), k = Math.min(1, 14 / m.width), H = g.measureText('0').actualBoundingBoxAscent; g.save(); g.translate(w / 2, h / 2); g.scale(k, 1); g.fillText(ch, 0, ch === ':' ? (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2 : H / 2); g.restore(); }
+function findDouble(c, v) { for (let o = 0x38; o < 0x800; o += 4) if (Math.abs(c.d.getFloat64(o, true) - v) < .004 && c.d.getFloat64(o, true) > .68) return o; return 0; }
+function teamRects(d) {
+  const m = d.team, y0 = d.plate.y0, y1 = d.plate.y1, H = y1 - y0, z = [0, y0, 0, 0], e = d.plate.edgeW || 0, u = d.el;
+  if (m.mode === 'skin' && d.skin && d.skin.team) return d.skin.team;
+  if (m.mode === 'lines') { const hx = (u.home[0] + 60 + u.scoreH[0] - 24) / 2, ax = (u.away[0] - 60 + u.scoreA[0] + 24) / 2, w = m.size, a = Math.round((H - 2 * e) * .7), b = H - 2 * e - a; return [[hx - w / 2, y0 + e, w, a], [hx - w / 2, y0 + e + a, w, b], [ax - w / 2, y0 + e, w, a], [ax - w / 2, y0 + e + a, w, b]]; }
+  if (m.mode === 'under') { const s = 104, y = y1 - e - m.size - 1, f = c => [[c - s / 2, y, s * .72, m.size], [c - s / 2 + s * .72, y, s * .28, m.size]]; return [...f(u.home[0]), ...f(u.away[0])]; }
+  if (m.mode === 'blocks') { const w = m.size, a = Math.round((H - 2 * e) * .7), b = H - 2 * e - a, f = x => [[x, y0 + e, w, a], [x, y0 + e + a, w, b]]; return [...f(u.home[0] - 58 - w), ...f(u.away[0] + 58)]; }
+  return [z, z, z, z];
+}
+function plateBox(d) { const s = d.plate, k = d.skin && d.skin.plate, b = k ? [k.x, k.y, k.x + k.w, k.y + k.h] : [s.x0, s.y0, s.x1, s.y1], l = d.logo; if (l && l.img) { const w = l.size * l.img.width / l.img.height; b[0] = Math.min(b[0], l.x - w / 2); b[1] = Math.min(b[1], l.y - l.size / 2); b[2] = Math.max(b[2], l.x + w / 2); b[3] = Math.max(b[3], l.y + l.size / 2); } return b; }
+function drawPlate(g, d) {
+  const s = d.plate, b = [s.x0, s.y0, s.x1, s.y1], u = d.el;
+  const own = d.skin && d.skin.plate; if (own) { if (own.img) g.drawImage(own.img, own.x, own.y, own.w, own.h); } else plate(g, s, b, g => { const m = d.score.box; if (!m || m === 'none') return; g.fillStyle = d.score.boxColor; const e = d.score.boxGap || 0, y0 = s.y0 + e, y1 = s.y1 - e, w = 25;
+    if (m === 'one') { const x0 = Math.min(u.scoreH[0], u.scoreA[0]) - w, x1 = Math.max(u.scoreH[0], u.scoreA[0]) + w; shapePath(g, s.shape === 'slant' ? 'slant' : 'round', x0, y0, x1, y1, e ? 4 : 0); g.fill(); }
+    else for (const x of [u.scoreH[0], u.scoreA[0]]) { shapePath(g, 'round', x - w + 2, y0, x + w - 2, y1, e ? 4 : 0); g.fill(); } });
+  if (d.logo && d.logo.img) { const i = d.logo.img, h = d.logo.size, w = h * i.width / i.height; g.imageSmoothingQuality = 'high'; g.drawImage(i, d.logo.x - w / 2, d.logo.y - h / 2, w, h); }
+}
+/* the other match graphics take over the colours */
+function applyRest(t, d) {
+  const dark = d.plate.color, light = d.clock.color, nm = d.names.color, dig = d.clock.text, roles = {}; const count = {};
+  for (const r of t.regs) if (/plate/i.test(r.name || '') && !/score-plate|socre-plate|texFont|playerName|TeamColor/.test(r.name)) { const im = t.image(r.tex); if (!im) continue; for (let y = Math.ceil(r.t); y < r.b; y += 3) for (let x = Math.ceil(r.l); x < r.r; x += 3) { const i = 4 * (y * im.w + x); if (im.px[i + 3] > 250) { const c = im.px[i] >> 2 << 16 | im.px[i + 1] >> 2 << 8 | im.px[i + 2] >> 2; count[c] = (count[c] || 0) + 1; } } }
+  const top = Object.entries(count).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([c]) => [(c >> 16 & 255) * 4 + 2, (c >> 8 & 255) * 4 + 2, (c & 255) * 4 + 2]), L = c => (c[0] * .3 + c[1] * .6 + c[2] * .1);
+  for (const c of top) { const to = L(c) < 90 ? hex(dark) : c[0] - c[2] > 40 ? hex(light) : hex(lum(dig) > .5 ? mix(light, '#23262e', .6) : mix('#eceef0', light, .15)); if (!Object.keys(roles).some(k => k.split(',').every((v, i) => Math.abs(v - c[i]) < 24))) roles[c.join()] = [c, to]; }
+  const R = Object.values(roles); if (R.length) for (const r of t.regs) if (/plate/i.test(r.name || '') && !/score-plate|socre-plate|texFont|TeamColor/.test(r.name)) { const im = t.image(r.tex); if (!im) continue;
+    for (let y = Math.floor(r.t); y < Math.min(im.h, Math.ceil(r.b)); y++) for (let x = Math.floor(r.l); x < Math.min(im.w, Math.ceil(r.r)); x++) { const i = 4 * (y * im.w + x), p = im.px; let b = null, bd = 1e9; for (const o of R) { const e = Math.abs(p[i] - o[0][0]) + Math.abs(p[i + 1] - o[0][1]) + Math.abs(p[i + 2] - o[0][2]); if (e < bd) { bd = e; b = o; } } if (bd < 150) for (let j = 0; j < 3; j++) p[i + j] = p[i + j] + b[1][j] - b[0][j]; } t.dirty.add(r.tex); im.cv = null; }
+  for (const s of t.swf) { if (s.name === 'game2d_score') continue; const c = t.clip(s.name); for (const p of c.places) { if (!p.add || !p.mul || p.mul[0] | p.mul[1] | p.mul[2] || p.add[0] + p.add[1] + p.add[2] === 0) continue; const a = p.add, l = L(a); tint(c, p, hex(l < 90 ? dig : a[0] > a[2] + 20 ? nm : mix(nm, dark, .3))); } }
+}
+function applyLayout(t, d) { const c = t.clip('game2dLicenceLayout'); const p = c.places.find(p => p.name === 'game2d_score'); if (!p) throw Error('Position not found'); const D = [d.pos.x, d.pos.y]; c.set(p, 'pos', [p.pos[0] + D[0], p.pos[1] + D[1]]); if (d.rest) for (const n of ['game2d_stats', 'game2d_demoTitle']) { const s = c.places.find(p => p.name === n); if (s) c.set(s, 'pos', [s.pos[0] + D[0], s.pos[1] + D[1]]); } }
+
+/* does a finished file really show the colours of the design? returns the names of pictures and texts that do not */
+function wrongColours(t, d, game) {
+  const q = parts(t), O = original(game), img = parts(game).img, bad = [], near = (a, b, e = 6) => a.every((v, i) => Math.abs(v - b[i]) <= e);
+  const solid = name => { const r = t.region(name), im = t.image(r.tex), n = {}; for (let y = Math.floor(r.t); y < r.b && y < im.h; y++) for (let x = Math.floor(r.l); x < r.r && x < im.w; x++) { const i = 4 * (y * im.w + x); if (im.px[i + 3] > 240) { const k = im.px.slice(i, i + 3).join(); n[k] = (n[k] || 0) + 1; } } return Object.entries(n).sort((a, b) => b[1] - a[1]).map(x => x[0].split(',').map(Number)); };
+  const between = (c, s) => { const a = hex(s.color), b = hex(s.color2 || s.color); return c.every((v, i) => v >= Math.min(a[i], b[i]) - 6 && v <= Math.max(a[i], b[i]) + 6); };
+  const K = d.skin || {}; if (!K.digits) for (const r of t.regs) if (/^MatchPlate-texFont-/.test(r.name || '')) { const c = solid(r.name)[0]; if (!c || !near(c, hex(d.clock.text))) bad.push(r.name); }
+  if (!K.clock && (d.clock.alpha ?? 1) > .95 && !between(solid(img.clock)[0], d.clock)) bad.push('clock'); if (!K.added && !O.sameBox && (d.added.alpha ?? 1) > .95 && !between(solid(img.added)[0], d.added)) bad.push('added time');
+  if (!K.plate && (d.plate.alpha ?? 1) > .95 && !solid(img.plate).slice(0, 12).some(c => between(c, d.plate))) bad.push('main bar'); if (!(K.team && d.team.mode === 'skin')) for (const p of q.tc.frames[0]) if (/TeamColor_/.test(p.name || '') && !near(solid(q.pic(p))[0], [255, 255, 255])) bad.push(p.name);
+  const at = list(q.win, rest(q.win)).filter(p => p.depth === q.k.scoreH.depth || p.depth === q.k.scoreA.depth); if (at.length !== 2 || at.some(p => !p.add || !near(p.add.slice(0, 3), hex(d.score.color), 0))) bad.push('score'); return bad;
+}
+
+/* files: {name: raw bytes}; returns {name: Txp} with the design applied */
+function apply(files, set, d, onlyMain) {
+  const out = {}; for (const n of set.main) { const t = out[n] = new P.Txp(files[n]); if (d.keep) continue; if (d.rest && !onlyMain) applyRest(t, d); applyMain(t, d); }
+  for (const n of set.layout) { const t = out[n] = new P.Txp(files[n]); applyLayout(t, d); }
+  if (d.rest && !onlyMain && !d.keep) for (const n of set.rest) applyRest(out[n] = new P.Txp(files[n]), d); return out;
+}
+
+/* ---------- drawing a clip the way the game does ---------- */
+function atlas(t, i) { const im = t.image(i); if (!im) return null; if (!im.cv) { im.cv = canvas(im.w, im.h); im.cv.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(im.px), im.w, im.h), 0, 0); } return im.cv; }
+function list(sp, n) { const m = new Map(); for (let f = 0; f <= Math.min(n, sp.nf - 1); f++) for (const p of sp.frames[f]) { if (p.remove) { m.delete(p.depth); continue; } if (p.src !== undefined && !(p.flags & 1)) { m.set(p.depth, { src: p.src, name: p.name, depth: p.depth, mask: p.mask, pos: p.pos, scale: p.scale, mul: p.mul, add: p.add }); continue; } const o = m.get(p.depth); if (!o) continue; if (p.src !== undefined) o.src = p.src; if (p.flags & 4) { if (p.pos) o.pos = p.pos; else if (!(p.flags & 0x400)) o.pos = [0, 0]; o.scale = p.scale; } if (p.flags & 8) { o.mul = p.mul; o.add = p.add; } } return [...m.values()].sort((a, b) => a.depth - b.depth); }
+const rest = w => w.labels.on ?? Math.min(...Object.entries(w.labels).filter(([n, f]) => /^hide/.test(n) && f > 1).map(x => x[1])) - 1;
+/* that text has no colour of its own in most packs: show it so that it can be read on the bar */
+const secondInk = t => { const two = secondScore(t); if (!two) return null; if (two[0].add && two[0].mul) return toHex(two[0].add.slice(0, 3)); const O = original(t), r = t.region(parts(t).img.plate), im = t.image(r.tex), x = Math.round(two[0].pos[0] + 13 - O.plate[0] + r.l), y = Math.round(two[0].pos[1] + 21 - O.plate[1] + r.t), i = 4 * (y * im.w + x); return im.px[i + 3] > 128 && lum(toHex([...im.px.slice(i, i + 3)])) > .55 ? '#14161a' : '#ffffff'; };
+const secondScore = t => { const q = parts(t), L = q ? q.tc.frames[0].filter(p => /^teamScore_(home|away)$/.test(p.name || '')) : []; return L.length === 2 ? L.sort((a, b) => a.name < b.name ? 1 : -1) : null; };
+/* st: {window, clock:'12:49', added, agg:[h,a], names:[..], score:[..], cards:[h,a], colours:[[..],[..]], hits:[]} */
+function drawScore(g, t, st, ext) {
+  const c = t.clip('game2d_score'), big = BIG(c), tm = st.clock.split(':'), dig = (tm[0].padStart(3, ' ') + tm[1]).split(''), lab = (sp, l) => sp.labels[l] ?? 0;
+  const img = (name, a, tn) => { const r = t.region(name); let cv, k; if (r) cv = atlas(t, r.tex); else if (ext) { const x = ext.region(name); if (!x) return; return pic(ext, x, a, tn); } else return; pic(t, r, a, tn); };
+  const pic = (T, r, a, tn) => { if (a <= 0) return; let cv = atlas(T, r.tex), sx = Math.min(r.l, r.r) - .5, sy = Math.min(r.t, r.b) - .5; const w = Math.abs(r.r - r.l) + 1, h = Math.abs(r.b - r.t) + 1; if (r.r < r.l) g.scale(-1, 1); if (r.b < r.t) g.scale(1, -1); if (tn) { const q = canvas(Math.ceil(w) + 1, Math.ceil(h) + 1), G = q.getContext('2d'); G.drawImage(cv, sx, sy, w, h, 0, 0, w, h); G.globalCompositeOperation = 'source-in'; G.fillStyle = tn; G.fillRect(0, 0, w + 1, h + 1); cv = q; sx = sy = 0; } g.globalAlpha = a; g.drawImage(cv, sx, sy, w, h, 0, 0, w, h); g.globalAlpha = 1; };
+  const text = (s, b, col, a, font, px) => { if (a <= 0) return; g.save(); g.globalAlpha = a; g.fillStyle = col; g.font = font; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; const H = g.measureText('H').actualBoundingBoxAscent, w = g.measureText(s).width, k = Math.min(px || 1, (b[2] - b[0]) / w); g.translate((b[0] + b[2]) / 2, (b[1] + b[3]) / 2 + H / 2); g.scale(k, 1); g.fillText(s, 0, 0); g.restore(); };
+  const fs = st.scoreSize || .69;
+  const TXT = { teamName_home: () => st.names[0], teamName_away: () => st.names[1], teamScore_home: () => st.score[0], teamScore_away: () => st.score[1], losstime: () => '+' + (st.added || 3), aggregate_numbers_home: () => st.agg && st.agg[0], aggregate_numbers_away: () => st.agg && st.agg[1] };
+  /* some packs carry the score as a second text next to the team colours; the game fills that one */
+  const second = !!secondScore(t), ink = second && secondInk(t);
+  const walk = (sp, frame, a, add, M, ctx) => { const L = list(sp, frame); for (const p of L) {
+    const s = p.scale || [1, 1], q = p.pos || [0, 0], N = [M[0] * s[0], M[1] * s[1], M[2] + M[0] * q[0], M[3] + M[1] * q[1]], al = a * (p.mul ? p.mul[3] / 255 : 1), n = p.name || '', d = c.defs[p.src]; if (!d || p.mask !== undefined || n === 'rect') continue;
+    if (sp === big) { if (second && /^teamScore_/.test(n)) continue; if (n === 'losstime' && !st.added && !st.agg) continue; if (n === 'time_texts_motion' && st.added && !st.agg) { } if (n === 'cardNum' && !(st.cards && st.cards[0] + st.cards[1])) continue; }
+    if (sp !== big && n === 'aggregate' && (!st.agg || st.added) || ctx === 'lt' && n !== 'aggregate' && !st.added) continue; if (n === 'pesLeagueLogo' || n === 'wePesLogo') continue;
+    const C = al * (st.fade ?? 1);
+    if (d.sprite && TXT[n] || d.sprite && /^(teamScore|losstime$)/.test(n) && sp !== big) { const b0 = box(t, c, p.src), b = second && /^teamScore/.test(n) ? [N[2], N[3], N[2] + 26, N[3] + 42] : [N[0] * b0[0] + N[2], N[1] * b0[1] + N[3], N[0] * b0[2] + N[2], N[1] * b0[3] + N[3]]; if (n !== 'losstime' || sp !== big) { const col = p.add && p.mul && !(p.mul[0] | p.mul[1] | p.mul[2]) ? `rgb(${p.add.slice(0, 3)})` : second && /^teamScore/.test(n) ? ink : '#fff', sc = /^teamScore/.test(n); text(String(TXT[n]()), b, col, C, sc ? `600 ${Math.round(49.4 * fs)}px Bahnschrift,"Arial Narrow",Arial,sans-serif` : `${n === 'losstime' || /^agg/.test(n) ? 27 : 28}px Bahnschrift,"DIN Alternate",Arial,sans-serif`, sc ? .8 : 1); if (st.hits) st.hits.push([n, b]); continue; } }
+    if (d.image) { g.save(); g.transform(N[0], 0, 0, N[1], N[2], N[3]); img(d.image, C, st.tn); g.restore(); if (st.hits && d.image === c.plateImg) st.hits.push(['plate', N]); continue; }
+    if (d.shape) continue; let f = 0, y = d.sprite, cx = ctx; if (y === big) f = st.frame ?? rest(y);
+    if (n === 'time_texts_motion') f = lab(y, 'scoreTime_time_show') + 6; else if (n === 'losstime' && sp === big) { f = lab(y, 'scoreTime_losstime_show') + 6; cx = 'lt'; } else if (n === 'aggregate') f = lab(y, 'scoreTime_aggregate_show') + 6; else if (n === 'time' || n === 'losstime_progress') f = lab(y, (n === 'time' ? 'time' : 'lossTime') + '_disit_' + Math.max(1, tm[0].length));
+    else if (/^cardNum_(home|away)$/.test(n)) f = lab(y, n + st.cards[n === 'cardNum_home' ? 0 : 1]);
+    const di = /^numbers_(\d)$/.exec(n) || /^losstime_(min|sec)_0(\d)$/.exec(n); if (di) { const i = di[2] === undefined ? +di[1] : di[1] === 'min' ? 2 - di[2] : 4 - di[2], ch = dig[i]; if (ch && ch !== ' ') { g.save(); g.transform(N[0], 0, 0, N[1], N[2], N[3]); img('MatchPlate-texFont-digit' + ch, C); g.restore(); } continue; }
+    if (n === 'emblemCompe' && sp !== big) { if (st.emblem) { const b = box(t, c, p.src); g.save(); g.globalAlpha = C; g.drawImage(st.emblem, N[2] + N[0] * b[0], N[3] + N[1] * b[1], N[0] * (b[2] - b[0]), N[1] * (b[3] - b[1])); g.restore(); if (st.hits) st.hits.push(['emblem', [N[2] + N[0] * b[0], N[3] + N[1] * b[1], N[2] + N[0] * b[2], N[3] + N[1] * b[3]]]); } continue; }
+    const tc = /^(first|second)TeamColor_(home|away)$/.exec(n); if (tc) { const o = st.tn; st.tn = st.colours[tc[2] === 'home' ? 0 : 1][tc[1] === 'first' ? 0 : 1]; walk(y, 0, al, add, N, cx); st.tn = o; continue; }
+    if (st.hits && (n === 'time_texts_motion')) { const b = box(t, c, p.src); st.hits.push(['clock', [N[2] + b[0], N[3] + b[1], N[2] + b[2], N[3] + b[3]]]); }
+    walk(y, f, al, add, N, cx); } };
+  walk(c.root, 0, 1, null, st.at || [1, 1, 0, 0]);
+}
+/* where the middle of the scoreboard (0/0 of the design) is on a 1920 x 1080 screen */
+function screenPos(layout, main) { const l = layout.clip('game2dLicenceLayout').places.find(p => p.name === 'game2d_score').pos, c = main.clip('game2d_score'); let w = c.places.filter(p => p.sid === null)[0]; return { layer: l, mid: [l[0] + w.pos[0], l[1] + w.pos[1]] }; }
+root.SB = { rsize, hexOf: toHex, box, list, atlas, paint, shapePath, tint, canvas, plateBox, wrongColours, rest, secondScore, secondInk, drawPlate, boxOf, parts, original, licences, fileSet, detect, DIR, apply, applyMain, makeRoom, drawScore, screenPos, plate, mix, lum, hex, toHex, BIG, teamRects };
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+
+</script>
+<script>
+/* PES Scoreboard Maker - name plates, radar, pause screen, half and full time screen */
+(function (root) {
+'use strict';
+const S = root.SB, P = root.PES, { hex, mix, lum, plate, paint, list, box, rsize } = S;
+const con = (a, b) => { const L = h => { const c = hex(h).map(v => (v /= 255) <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; }, x = L(a), y = L(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
+/* first colour that can be read on all of these backgrounds */
+const good = (bg, want, min = 4.5) => want.find(c => bg.every(b => con(c, b) >= min)) || ['#ffffff', '#14161a'].sort((a, b) => Math.min(...bg.map(x => con(b, x))) - Math.min(...bg.map(x => con(a, x))))[0];
+
+/* ---------- the look, taken from the scoreboard unless changed by hand ---------- */
+const SIZE = { plates: { on: true, auto: true, w: 390, h: 35, dx: 0, dy: 0 }, pause: { on: true, auto: true }, result: { on: true, auto: true } };
+function derive(d) {
+  const p = d.plate, c = d.clock, bg = [p.color, p.color2 || p.color], cb = [c.color, c.color2 || c.color], dark = lum(p.color) < .5, soft = (k, r) => ({ pill: ['round', k], slant: ['cut', k * .8], cut: ['cut', k * .7], round: ['round', r], square: ['square', 0] })[p.shape];
+  const text = good(bg, [d.names.color]), pop = good(bg, [p.accentW ? p.accent : 0, d.score.box === 'none' ? d.score.color : 0, c.color, d.added.color, d.added.text].filter(x => x && x !== text)), st = (k, r) => ({ shape: soft(k, r)[0], radius: soft(k, r)[1], dir: 'v', edge: p.edge, edgeW: p.edgeW });
+  const page = dark ? mix(p.color2 || p.color, '#000000', .25) : p.color2 || p.color, stripe = p.accentW ? p.accent : c.color, row = mix(p.color, dark ? '#ffffff' : '#000000', .1);
+  return { plates: { shape: p.shape, radius: Math.min(p.radius, 12), color: p.color, color2: p.color2, dir: 'v', alpha: .94, edge: p.edge, edgeW: Math.min(p.edgeW, 2), accent: stripe, accentW: 6, accentAt: 'left', text, number: pop, radar: { color: page, line: dark ? mix(p.color, '#ffffff', .75) : '#4a4f57', alpha: .5 } },
+    pause: { head: { color: p.color, text }, list: { color: cb[0], text: good([cb[0]], [c.text]) }, page: { color: page, text: good([page], [text]), value: good([page], [pop, c.color]) }, btn: { ...st(24, 10), color: p.color, color2: p.color2, alpha: .92, text }, sel: { ...st(24, 10), color: cb[0], color2: cb[1], alpha: 1, text: good(cb, [c.text]) } },
+    result: { ...st(30, 14), color: p.color, color2: p.color2, alpha: .96, accent: stripe, accentW: 5, accentAt: 'top', head: { color: cb[0], text: good([cb[0]], [c.text]) }, row: { color: row }, text: good([...bg, row], [text]), value: good([...bg, row], [pop]), score: good(bg, [text]) } };
+}
+function fill(d) { const n = derive(d); for (const k in n) { const o = d[k]; if (!o) d[k] = { ...SIZE[k], ...n[k] }; else if (o.auto !== false) Object.assign(o, n[k]); else for (const x in n[k]) if (!(x in o)) o[x] = n[k][x]; for (const x in SIZE[k]) if (!(x in d[k])) d[k][x] = SIZE[k][x]; } return d; }
+
+/* ---------- files ---------- */
+const GEN = 'common/menu/general/', FILES = { plates: GEN + 'game2d.bin', pause: GEN + 'pauseMenu.bin' };
+const resultFile = lic => S.DIR + 'resultTeamRecord' + lic + '.bin';
+const kind = n => /game2d\.bin$/.test(n) ? 'plates' : /pauseMenu\.bin$/.test(n) ? 'pause' : /resultTeamRecord/.test(n) ? 'result' : null;
+
+/* ---------- texts ---------- */
+const isText = (t, c, src) => { const d = c.defs[src], f = d && d.sprite && d.sprite.frames[0][0], g = f && c.defs[f.src] && c.defs[f.src].shape && t.shape(c.defs[f.src].shape); return !!g && Math.round(g.h) === 42; };
+/* what a text is for; nothing = leave it as the game has it */
+function role(kindOf, clip, name, sid) {
+  if (kindOf === 'plates') return /^game2d_namePlate(Left|Right)$/.test(clip) ? { playerName: 'text', uniformNumber: 'number' }[name] : null;
+  if (kindOf === 'result') return /^itemName$/.test(name) ? 'text' : /^value/.test(name) ? 'value' : /^result$/.test(name) ? 'head' : /^teamName/.test(name) ? 'team' : /^managerName/.test(name) ? 'manager' : null;
+  if (clip === 'pauseMenuInfo') return /^listHeader/.test(name) ? 'list' : 'head';
+  if (/Select/.test(clip) || /attackingArea/.test(clip) || name === 'timeline_time') return null;
+  return /rating|value_/.test(name) ? 'value' : /^item_|uniformNumber|timeline_text|^playerName_1$/.test(name) ? 'dim' : 'text';
+}
+const TILE = /ListHeader_|ChoiceArea|Headline_|plateBlue$/;
+/* every record that gets a colour: [record, role, name, clip, sprite] */
+function* coloured(t, k) {
+  for (const s of t.swf) { const c = t.clip(s.name), sprites = [c.root, ...Object.values(c.defs).map(d => d.sprite).filter(Boolean)];
+    if (k === 'plates' && !/namePlate(Left|Right)$/.test(s.name)) continue;
+    for (const sp of sprites) { const at = {};
+      for (const f of sp.frames) for (const p of f) { if (p.remove) { delete at[p.depth]; continue; } const def = c.defs[p.src] || {}, upd = p.src === undefined || p.flags & 1;
+        if (!upd) { const r = /Select/.test(s.name) && p.name === 'itemName' ? 'button' : isText(t, c, p.src) ? role(k, s.name, p.name || '') : k === 'pause' && p.name === 'icons' ? 'button' : def.image && TILE.test(def.image) && (s.name === 'pauseMenuInfo' || k === 'result' && inManager(c, sp)) ? 'tile' : null; at[p.depth] = r && [r, p.name || def.image]; }
+        const a = at[p.depth]; if (a) yield [p, a[0], a[1], c, sp, upd]; } } }
+}
+const inManager = (c, sp) => c.places.some(p => /^plateBlue_managerName/.test(p.name || '') && c.defs[p.src] && c.defs[p.src].sprite === sp);
+/* make room for colours where a record has none; done once per file */
+function room(t, name) { const k = kind(name); let n = 0; for (let go = true; go && n < 900;) { go = false; for (const [p, r, nm, c, sp, upd] of coloured(t, k)) if (!p.add && (!upd || p.mul || p.flags & 8)) { c.addTint(p, [255, 255, 255]); n++; go = true; break; } }
+  if (k === 'plates') for (const w of ['Left', 'Right']) { const c = t.clip('game2d_attackDefenceLevel' + w); if (c) for (let p; (p = c.places.find(p => c.defs[p.src] && /plateName_1$/.test(c.defs[p.src].image || '') && !p.scale));) c.addScale(p); }
+  return n; }
+
+/* ---------- walking and drawing any clip ---------- */
+/* o: {at:[sx,sy,x,y], frame(name,sprite,clip), text(name,path), pic(name,path), ext:[Txp], skip(name), hits:[]}; g may be missing */
+function walk(g, t, clip, o) {
+  const c = t.clip(clip), img = (T, r, a, col) => { const cv = S.atlas(T, r.tex), [w, h] = rsize(r); let src = cv, x = r.l - .5, y = r.t - .5; if (col) { src = S.canvas(Math.ceil(w) + 1, Math.ceil(h) + 1); const G = src.getContext('2d'); G.drawImage(cv, x, y, w, h, 0, 0, w, h); G.globalCompositeOperation = 'source-in'; G.fillStyle = col; G.fillRect(0, 0, w + 1, h + 1); x = y = 0; } g.globalAlpha = a; g.imageSmoothingEnabled = w > 8; g.drawImage(src, x, y, w, h, 0, 0, w, h); g.imageSmoothingEnabled = true; g.globalAlpha = 1; };
+  const go = (sp, f, a, M, col, path) => { for (const p of list(sp, f)) { const d = c.defs[p.src], n = p.name || ''; if (!d || p.mask !== undefined || n === 'rect' || o.skip && o.skip(n, path)) continue;
+    const s = p.scale || [1, 1], q = p.pos || [0, 0], N = [M[0] * s[0], M[1] * s[1], M[2] + M[0] * q[0], M[3] + M[1] * q[1]], al = a * (p.mul ? p.mul[3] / 255 : 1), k2 = p.add && p.mul && !(p.mul[0] | p.mul[1] | p.mul[2]) ? `rgb(${p.add.slice(0, 3)})` : col, way = path + '/' + n, B = b => { const X = [N[2] + N[0] * b[0], N[2] + N[0] * b[2]], Y = [N[3] + N[1] * b[1], N[3] + N[1] * b[3]]; return [Math.min(...X), Math.min(...Y), Math.max(...X), Math.max(...Y)]; };
+    if (d.image) { const r = t.region(d.image), T = r ? t : (o.ext || []).find(x => x.region(d.image)), R = r || T && T.region(d.image); if (!R) continue; if (o.hits) o.hits.push({ name: d.image, path: way, box: B([0, 0, ...rsize(R)]), a: al }); if (g && al > 0 && N[2] > -3000) { g.save(); g.transform(...[N[0], 0, 0, N[1], N[2], N[3]]); img(T, R, al, k2); g.restore(); } continue; }
+    if (d.shape) continue; const btn = /Select/.test(clip) && n === 'itemName', tx = btn || isText(t, c, p.src), b = B(box(t, c, p.src) || [0, 0, 0, 0]); if (btn) b[3] = b[1] + 42;
+    if (tx) { if (o.hits) o.hits.push({ name: n, path: way, box: b, text: 1, a: al, p }); const v = g && o.text && o.text(n, path); if (v !== undefined && v !== null && v !== false && al > 0) say(g, v, b, k2 || o.plain || '#fff', al); continue; }
+    const u = o.pic && o.pic(n, path, b); if (o.hits) o.hits.push({ name: n, path: way, box: b, a: al }); if (u) { if (g && al > 0) { g.globalAlpha = al; if (k2) { const cv = S.canvas(84, 84), G = cv.getContext('2d'); G.drawImage(u, 0, 0, 84, 84); G.globalCompositeOperation = 'source-in'; G.fillStyle = k2; G.fillRect(0, 0, 84, 84); g.drawImage(cv, b[0], b[1], b[2] - b[0], b[3] - b[1]); } else g.drawImage(u, b[0], b[1], b[2] - b[0], b[3] - b[1]); g.globalAlpha = 1; } continue; }
+    const fr = o.frame && o.frame(n, d.sprite, path); go(d.sprite, fr ?? settled(d.sprite), al, N, k2, way); } };
+  go(c.root, settled(c.root), 1, o.at || [1, 1, 0, 0], null, ''); return o.hits;
+}
+const settled = s => s.labels.on ?? (s.labels.frameOutProceed ? s.labels.frameOutProceed - 1 : 0);
+function say(g, v, b, col, a) { const [s, al] = Array.isArray(v) ? v : [v, 'center'], h = b[3] - b[1], px = Math.min(62, h * .69); g.save(); g.globalAlpha = a; g.fillStyle = col; g.font = `${px > 40 ? 600 : 400} ${px}px Bahnschrift,"DIN Alternate",Arial,sans-serif`; g.textAlign = al; const w = g.measureText(s).width, k = Math.min(1, (b[2] - b[0]) / w), H = g.measureText('H').actualBoundingBoxAscent; g.translate(al === 'left' ? b[0] : al === 'right' ? b[2] : (b[0] + b[2]) / 2, (b[1] + b[3]) / 2 + H / 2); g.scale(k, 1); g.fillText(s, 0, 0); g.restore(); }
+
+/* ---------- the edits ---------- */
+const AWAY = -6000, colours = (t, k, get) => { for (const [p, r, n, c] of coloured(t, k)) { const v = get(r, n, p, c); if (v && p.add) S.tint(c, p, hex(v)); } };
+const pics = (c, sp, re) => { const o = {}; for (const f of sp.frames) for (const p of f) if (!p.remove && p.src !== undefined && c.defs[p.src] && re.test(c.defs[p.src].image || '')) o[p.depth] = p; return Object.values(o); };
+const each = (sp, depth, fn) => { for (const f of sp.frames) for (const p of f) if (!p.remove && p.depth === depth) fn(p); };
+const hide = (c, sp, depth) => each(sp, depth, p => p.pos && c.set(p, 'pos', [AWAY, p.pos[1]]));
+
+function applyPlates(t, d) {
+  const n = d.plates, W = Math.round(n.w), H = Math.round(n.h), top = 23.5 - H / 2;
+  t.grow('game2d_plateName_0', W, H); paint(t, 'game2d_plateName_0', (g, w, h) => plate(g, n, [0, 0, w, h])); paint(t, 'game2d_plateName_1', g => { g.globalAlpha = n.alpha; g.fillStyle = n.color; g.fillRect(-1, -1, 9, 50); });
+  for (const s of ['Left', 'Right']) { const c = t.clip('game2d_namePlate' + s), at = c.root.frames[0].find(p => p.name === 'main'), m = c.defs[at.src].sprite, L = s === 'Left';
+    const all = pics(c, m, /plateName_/), one = all.find(p => /_0$/.test(c.defs[p.src].image) && (p.scale ? p.scale[0] < 0 : false) === !L); for (const p of all) if (p !== one) hide(c, m, p.depth);
+    each(m, one.depth, p => p.pos && c.set(p, 'pos', [one.pos[0], top]));
+    for (const p of m.frames[0]) if (/^gauge(Upper|Lower)$/.test(p.name || '')) each(m, p.depth, q => q.pos && c.set(q, 'pos', [q.pos[0], p.name === 'gaugeUpper' ? top + 2 : top + H - 4]));
+    c.set(at, 'pos', [at.pos[0] + (L ? n.dx : -n.dx), at.pos[1] + n.dy]);
+    /* the small box for the attack level in other modes uses the same pictures */
+    const a = t.clip('game2d_attackDefenceLevel' + s); if (a) for (const sp of Object.values(a.defs).map(x => x.sprite).filter(Boolean)) { const e = pics(a, sp, /plateName_/); if (!e.length) continue; const cap = e.find(p => /_0$/.test(a.defs[p.src].image)), mid = e.find(p => /_1$/.test(a.defs[p.src].image)); if (cap && mid) { if (!cap.scale && mid.pos) a.set(mid, 'pos', [cap.pos[0], mid.pos[1]]); a.set(mid, 'scale', [12.6, 1]); hide(a, sp, cap.depth); } } }
+  colours(t, 'plates', r => n[r]);
+  const r = t.region('game2d_raderField'), im = t.image(r.tex), f = hex(n.radar.color), l = hex(n.radar.line); for (let y = Math.floor(r.t); y < Math.ceil(r.b); y++) for (let x = Math.floor(r.l); x < Math.ceil(r.r); x++) { const i = 4 * (y * im.w + x), v = im.px[i] / 255, a = im.px[i + 3]; for (let j = 0; j < 3; j++) im.px[i + j] = f[j] + (l[j] - f[j]) * v; im.px[i + 3] = Math.min(255, a * (n.radar.alpha / .25) * (1 - v) + Math.max(a, 200) * (a ? v : 0)); } t.dirty.add(r.tex); im.cv = null;
+}
+function applyPause(t, d) {
+  const n = d.pause; for (const w of [3, 4]) for (const i of [0, 1]) paint(t, `pauseMenu_plate_plate_${w}_${i}`, (g, W, H) => plate(g, i ? n.sel : n.btn, [2, 2, W - 2, H - 2]));
+  const dim = mix(n.page.text, n.page.color, .3); colours(t, 'pause', (r, nm) => r === 'tile' ? (/ListHeader/.test(nm) ? n.list : /Headline/.test(nm) ? n.head : n.page).color : r === 'head' ? n.head.text : r === 'list' ? n.list.text : r === 'dim' ? dim : r === 'button' ? null : n.page[r]);
+  /* PES 2021 has the whole panel as one picture */
+  if (t.region('pauseMenu_plate_info')) paint(t, 'pauseMenu_plate_info', (g, W, H) => { g.save(); S.shapePath(g, 'round', 2, 2, W - 2, H - 2, 6); g.clip(); g.globalAlpha = .92; for (const [c, a, b] of [[n.head.color, 0, 240], [n.list.color, 240, 285], [n.page.color, 285, H + 1]]) { g.fillStyle = c; g.fillRect(0, a, W + 1, b - a); } g.restore(); });
+  for (const s of t.swf) if (/Select/.test(s.name)) { const c = t.clip(s.name); for (const D of Object.values(c.defs)) if (D.sprite) { const one = D.sprite.frames[0].find(p => p.name === 'itemName'); if (!one) continue; const over = D.sprite.frames.some((f, i) => i && f.some(p => p.depth === one.depth && p.add));
+    for (const nm of ['itemName', 'icons']) { const b = D.sprite.frames[0].find(p => p.name === nm); if (!b) continue; let fixed = null; if (nm === 'itemName' && !over) { const all = [n.btn.color, n.btn.color2, n.sel.color, n.sel.color2]; fixed = [n.btn.text, n.sel.text, '#ffffff', '#14161a'].sort((x, y) => Math.min(...all.map(z => con(y, z))) - Math.min(...all.map(z => con(x, z))))[0]; }
+      each(D.sprite, b.depth, p => { if (!p.add || !p.mul) return; const k = Math.max(0, Math.min(1, p === b ? 0 : 1 - p.mul[0] / 254)); S.tint(c, p, hex(fixed || mix(n.btn.text, n.sel.text, k))); }); } } }
+}
+function applyResult(t, d) {
+  const n = d.result, name = t.swf[0].name, c = t.clip(name), at = c.places.find(p => p.name === 'main'), m = c.defs[at.src].sprite, H = walk(null, t, name, { hits: [], at: [1, 1, -at.pos[0], -at.pos[1]] }), of = re => H.filter(h => h.text && re.test(h.name)).map(h => h.box), un = a => [Math.min(...a.map(b => b[0])), Math.min(...a.map(b => b[1])), Math.max(...a.map(b => b[2])), Math.max(...a.map(b => b[3]))];
+  const res = of(/^result$/)[0], team = un(of(/^teamName_/)), rows = H.filter(h => h.text && h.name === 'itemName').map(h => h.box), val = un(of(/^value(Home|Away)$/).filter(b => b[3] - b[1] < 60)), man = un(of(/^managerName/)), all = un([res, team, val, man, ...H.filter(h => /^emblem_(left|right)$/.test(h.name)).map(h => h.box)]);
+  const same = Math.abs(team[1] - res[1]) < 30, head = [0, res[1] - 7, 0, res[3] + 8], X = Math.max(-all[0], all[2]) + 12, y0 = head[1] - 22, y1 = Math.max(rows.length ? un(rows)[3] : 0, man[3]) + 26;
+  const imgs = pics(c, m, /./), pic = imgs.find(p => /resultTeamRecord\w+_plate$/.test(c.defs[p.src].image) && !(p.scale && p.scale[0] < 0)); if (!pic) throw Error('The half time screen is built differently');
+  const end = list(m, settled(m)).find(p => p.depth === pic.depth), full = end && end.mul ? end.mul[3] : 255, from = pic.pos.slice();
+  for (const p of imgs) if (p.depth !== pic.depth) hide(c, m, p.depth); for (const p of m.frames[0]) if (p.name === 'vi') hide(c, m, p.depth);
+  /* keep the pictures of one depth together: other parts may use the same depth later */
+  const w = 2 * X + 4, h = y1 - y0 + 4, ox = -X - 2, oy = y0 - 2, img = c.defs[pic.src].image; t.grow(img, Math.ceil(w), Math.ceil(h));
+  each(m, pic.depth, p => { if (p.pos) c.set(p, 'pos', [p.pos[0] - from[0] + ox, p.pos[1] - from[1] + oy]); if (p.mul) c.set(p, 'mul', [255, 255, 255, Math.min(255, Math.round(p.mul[3] * 255 / full))]); });
+  const ec = H.find(q => q.name === 'emblemCompe' && !q.text), light = lum(n.color) > .55;
+  paint(t, img, g => { g.translate(-ox, -oy); plate(g, n, [-X, y0, X, y1], g => { g.fillStyle = n.head.color; g.fillRect(-X, head[1], 2 * X, head[3] - head[1]); g.fillStyle = n.row.color; rows.forEach((b, i) => { if (i % 2 === 0) { S.shapePath(g, 'round', val[0] - 8, b[1] + 0, val[2] + 8, b[3] + 1, 4); g.fill(); } });
+    if (light && ec) { const b = ec.box, r = (b[2] - b[0]) / 2 + 2; g.fillStyle = lum(n.head.color) < .45 ? n.head.color : '#23262e'; g.beginPath(); g.arc((b[0] + b[2]) / 2, (b[1] + b[3]) / 2, r, 0, 7); g.fill(); } }); });
+  const strip = c.places.some(p => /^plateBlue_managerName/.test(p.name || '')), big = p => p.scale && p.scale[1] > 1.4;
+  colours(t, 'result', (r, nm, p) => r === 'tile' || r === 'head' ? (r === 'tile' ? n.head.color : n.head.text) : r === 'team' ? (same ? n.head.text : n.text) : r === 'manager' ? (strip ? n.head.text : n.text) : r === 'value' && big(p) ? n.score : n[r]);
+}
+const EDIT = { plates: applyPlates, pause: applyPause, result: applyResult };
+function applyScreen(raw, name, d) { const t = new P.Txp(raw), k = kind(name); if (d.keep || !d[k] || !d[k].on) return t; EDIT[k](t, d); return t; }
+
+/* ---------- previews on a 1920 x 1080 screen ---------- */
+const NAMES = [['23', 'A. MARTIN'], ['7', 'J. KOVAC']], pair = (n, a, b) => /home|left|Home|Left/.test(n) ? a : b;
+function drawPlates(g, t, D, emblem) {
+  for (const [w, i, x] of [['Left', 0, 100], ['Right', 1, 1220]]) walk(g, t, 'game2d_namePlate' + w, { at: [1, 1, x, 886], frame: (n, s) => n === 'emblemScale' ? 0 : n === 'yellowCard' ? 3 : /tactics/.test(n) ? s.labels.tactics_off : undefined, skip: n => /tactics|balloon|LevelChange/.test(n), text: n => n === 'playerName' ? [NAMES[i][1], 'left'] : n === 'uniformNumber' ? NAMES[i][0] : null, pic: (n, p, b) => { if (n === 'emblem') return emblem; if (/^gauge/.test(n) && g) { g.fillStyle = '#7fd34e'; g.fillRect(b[0], b[1], (b[2] - b[0]) * (i ? .7 : .85), b[3] - b[1]); } } });
+  if (t.clip('game2d_rader')) walk(g, t, 'game2d_rader', { at: [1, 1, 825, 810], frame: (n, s) => 0, skip: n => /raderBall|playerColor/.test(n) || /^player/.test(n) });
+  const R = [[-90, 0], [-60, -40], [-55, 38], [-20, -10], [10, 45], [35, -50]]; R.forEach(([x, y], i) => { for (const s of [1, -1]) { g.fillStyle = s > 0 ? '#d3202c' : '#1f56c4'; g.strokeStyle = '#fff'; g.beginPath(); g.arc(960 + s * x, 945 + y * (s > 0 ? 1 : .8), 5, 0, 7); g.fill(); g.stroke(); } });
+}
+const ICON = (() => { let c; return () => { if (c) return c; c = S.canvas(84, 84); const g = c.getContext('2d'); g.fillStyle = '#fff'; g.beginPath(); g.arc(42, 42, 26, 0, 7); g.fill(); g.globalCompositeOperation = 'destination-out'; g.beginPath(); g.moveTo(36, 30); g.lineTo(54, 42); g.lineTo(36, 54); g.fill(); return c; }; })();
+const ITEMS = ['Possession', 'Shots', 'Shots on target', 'Fouls (offsides)', 'Corner kicks', 'Free kicks', 'Passes', 'Passes completed', 'Crosses', 'Interceptions'], VA = [['54%', '46%'], [9, 6], [5, 2], ['7 (1)', '9 (3)'], [4, 3], [8, 7], [312, 268], ['262 (84%)', '214 (80%)'], [11, 8], [14, 17]];
+const veil = g => { g.fillStyle = 'rgba(10,14,20,.45)'; g.fillRect(0, 0, 1920, 1080); };
+function drawPause(g, t, D, emblem, ext) {
+  veil(g); walk(g, t, 'pauseMenuInfo', { ext, text: n => ({ matchState: 'First Half', time: '38:12', score_home: 2, score_away: 1, teamName_home: 'HOME TEAM', teamName_away: 'AWAY TEAM', listHeader: 'Team Stats', listHeader_L1: 'L1', listHeader_R1: 'R1' })[n], frame: (n, s) => n === 'scoreTime' ? s.labels.pkScore_off : n === 'agreegate' ? s.labels.aggregate_off : 0, skip: n => n === 'blurRound', pic: n => /^emblem_/.test(n) ? emblem : null });
+  walk(g, t, 'pauseMenu_teamRecord', { text: (n, p) => { const i = +/choice_(\d+)/.exec(p)[1]; return n === 'teamRecord_item' ? ITEMS[i] : VA[i][/home/.test(n) ? 0 : 1]; } });
+  const T = ['Game Plan', 'Settings', 'Replay', 'Resume Match', 'Camera'], sel = 2, no = p => { const m = /c_button_(\d)/.exec(p); return m ? +m[1] : 9; };
+  walk(g, t, 'pauseMenuSelect4', { plain: '#30343a', frame: (n, s) => /^c_button_/.test(n) ? (+n.slice(9) === sel ? 12 : 0) : /buttonGroup/.test(n) ? 0 : n === 'p_button' ? 0 : n === 'groupButton' ? 0 : 0, skip: n => /blurRound|keyVisual|^ready$/.test(n) || /^c_button_[5-8]$/.test(n), text: (n, p) => n === 'itemName' ? [T[no(p)], 'left'] : null, pic: (n, p, b) => { if (n !== 'icons') return; const x = 134 + 0; b[2] = b[0] + 206; b[0] += 122; b[1] += 18; b[3] = b[1] + 84; return ICON(); } });
+}
+function drawResult(g, t, D, emblem, ext, full) {
+  veil(g); const m = t.swf[0].name; walk(g, t, m, { ext, frame: (n, s) => /^headline$|plateBlue_manager/.test(n) ? s.labels.manager_on ?? 0 : /^emblemCompe/.test(n) ? 0 : undefined, text: (n, p) => { const i = +(/c_item_(\d+)/.exec(p) || [0, 0])[1]; if (/_score/.test(p) || i === 0 && /^value/.test(n)) return /Home/.test(n) ? 2 : 1; return n === 'itemName' ? ITEMS[i - 1] : /^value/.test(n) ? VA[i - 1][/Home/.test(n) ? 0 : 1] : n === 'result' ? (full ? 'Full Time' : 'Half Time') : pair(n, ...(/^teamName/.test(n) ? ['HOME TEAM', 'AWAY TEAM'] : ['Home manager', 'Away manager'])); }, pic: n => /^emblem_(left|right)$/.test(n) || n === 'emblemCompe' ? emblem : null, skip: (n, p) => /pesLeague|wePes/.test(n) || n === 'banner' });
+}
+/* do the finished files show the chosen colours? */
+function wrong(t, name, d) {
+  const k = kind(name), bad = [], n = d[k]; if (d.keep || !n || !n.on) return bad; for (const [p, r, nm, c] of coloured(t, k)) if (p.add && p.mul && (p.mul[0] | p.mul[1] | p.mul[2])) bad.push(nm);
+  const solid = (nm, s) => { const r = t.region(nm), im = t.image(r.tex), a = hex(s.color), b = hex(s.color2 || s.color), x = Math.round((r.l + r.r) / 2), y = Math.round(r.t + 12), i = 4 * (y * im.w + x); if (a.some((v, j) => im.px[i + j] < Math.min(v, b[j]) - 8 || im.px[i + j] > Math.max(v, b[j]) + 8)) bad.push(nm); };
+  if (k === 'plates') solid('game2d_plateName_0', n); if (k === 'pause') { solid('pauseMenu_plate_plate_4_0', n.btn); solid('pauseMenu_plate_plate_4_1', n.sel); } return bad;
+}
+Object.assign(S, { con, good, fill, FILES, resultFile, kind, room, applyScreen, walk, drawPlates, drawPause, drawResult, wrongScreen: wrong });
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+
+</script>
+<script>
+/* original sample designs, made for this tool */
+(function (root) {
+const base = { name: 'My scoreboard', pos: { x: 0, y: 0 }, rest: true, comps: [], isDefault: false,
+  el: { home: [-156, 0], away: [156, 0], scoreH: [-52.5, 0], scoreA: [52.5, 0], emblem: [0, 0], clock: [0, -42.5], added: [0, 41.5] },
+  plate: { shape: 'round', radius: 6, x0: -242, y0: -26, x1: 241, y1: 25, color: '#1e343e', color2: '#1e343e', dir: 'v', alpha: 1, edge: '#ffffff', edgeW: 0, accent: '#ffcc33', accentW: 0, accentAt: 'bottom' },
+  clock: { shape: 'round', radius: 3, color: '#ffe6b8', color2: '#ffe6b8', dir: 'v', alpha: 1, edge: '#ffffff', edgeW: 0, text: '#23333f', font: 'Bahnschrift', weight: 600, size: 25, w: 110, h: 36 },
+  added: { shape: 'round', radius: 3, color: '#1e343e', color2: '#1e343e', dir: 'v', alpha: 1, edge: '#ffffff', edgeW: 0, text: '#fee6b2', w: 110, h: 36 },
+  names: { color: '#fee6b2' }, score: { color: '#fedaaa', size: .688, box: 'none', boxColor: '#ffffff', boxGap: 0 }, team: { mode: 'lines', size: 3 }, emblem: { show: true, size: 42 }, logo: { src: '', size: 30, x: 0, y: 0 } };
+const merge = (a, b) => { const o = Array.isArray(a) ? [...a] : { ...a }; for (const k in b) o[k] = b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) ? merge(a[k] || {}, b[k]) : b[k]; return JSON.parse(JSON.stringify(o)); };
+const list = [
+  { name: 'Matchnight', plate: { shape: 'slant', color: '#16213f', color2: '#0a1024', accent: '#ff5a36', accentW: 4, accentAt: 'bottom' }, clock: { shape: 'slant', color: '#d63a16', color2: '#c02d0c', text: '#ffffff' }, added: { shape: 'slant', color: '#ffffff', color2: '#e6e9f2', text: '#16213f' }, names: { color: '#ffffff' }, score: { color: '#16213f', size: .74, box: 'two', boxColor: '#ffffff' }, team: { mode: 'blocks', size: 8 }, emblem: { size: 34 }, el: { home: [-152, -2], away: [152, -2], scoreH: [-52.5, -2], scoreA: [52.5, -2], emblem: [0, -2] } },
+  { name: 'Broadsheet', plate: { shape: 'square', color: '#f7f3e8', color2: '#f7f3e8', edge: '#1b1b1b', edgeW: 2 }, clock: { shape: 'square', color: '#1b1b1b', color2: '#1b1b1b', text: '#f7f3e8', font: 'Georgia', weight: 700, size: 24 }, added: { shape: 'square', color: '#b3202a', color2: '#b3202a', text: '#ffffff' }, names: { color: '#1b1b1b' }, score: { color: '#f7f3e8', size: .7, box: 'two', boxColor: '#1b1b1b', boxGap: 0 }, team: { mode: 'under', size: 5 }, emblem: { show: false }, el: { home: [-156, -3], away: [156, -3], scoreH: [-27, 0], scoreA: [27, 0] } },
+  { name: 'Harbour', pos: { x: 95, y: -18 }, plate: { shape: 'pill', color: '#0f6e78', color2: '#0a4a5c' }, clock: { shape: 'pill', color: '#ffffff', color2: '#ffffff', text: '#0a4a5c' }, added: { shape: 'pill', color: '#ffc94d', color2: '#ffc94d', text: '#0a3340' }, names: { color: '#ffffff' }, score: { color: '#ffe08a', size: .76, box: 'none' }, team: { mode: 'lines', size: 5 }, el: { clock: [-304, 0], added: [-304, 37] } },
+  { name: 'Floodlight', plate: { shape: 'cut', radius: 14, color: '#0c0d10', color2: '#1d2026', edge: '#c8ff3d', edgeW: 2 }, clock: { shape: 'cut', radius: 9, color: '#c8ff3d', color2: '#a9e01f', text: '#0c0d10', font: 'Consolas', weight: 700, size: 27 }, added: { shape: 'cut', radius: 9, color: '#0c0d10', color2: '#0c0d10', edge: '#c8ff3d', edgeW: 2, text: '#c8ff3d' }, names: { color: '#ffffff' }, score: { color: '#c8ff3d', size: .8 }, team: { mode: 'lines', size: 4 } },
+  { name: 'Terrace', pos: { x: 18, y: -18 }, plate: { shape: 'round', radius: 5, x0: -172, x1: 172, color: '#ffffff', color2: '#e9edf3' }, clock: { shape: 'round', radius: 5, color: '#5b1f8f', color2: '#451472', text: '#ffffff', font: 'Segoe UI', weight: 700, size: 24 }, added: { shape: 'round', radius: 5, color: '#d3145a', color2: '#d3145a', text: '#ffffff' }, names: { color: '#2b1140' }, score: { color: '#ffffff', size: .72, box: 'one', boxColor: '#5b1f8f' }, team: { mode: 'blocks', size: 8 }, emblem: { show: false }, el: { home: [-106, 0], away: [106, 0], scoreH: [-24, 0], scoreA: [24, 0], clock: [-229, 0], added: [-229, 37] } }
+];
+const make = p => { const o = merge(base, p || {}); return root.SB && root.SB.fill && !o.keep ? root.SB.fill(o) : o; };
+root.PRESETS = { base, merge, list: list.map(make), make };
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+
+</script>
+<script>
+/* PES Scoreboard Maker - opening, editing and converting scoreboards that already exist.
+   An opened scoreboard keeps its own files; only what is edited gets written again. */
+(function (root) {
+'use strict';
+const S = root.SB, P = root.PES, { rsize, box, parts, original, hex, toHex, canvas, atlas, BIG } = S;
+const GEN = 'common/menu/general/', DIR = S.DIR, HOME = { 2019: [77, 47], 2021: [97, 49] };
+const PARTS = { home: 'Home name', away: 'Away name', scoreH: 'Home score', scoreA: 'Away score', emblem: 'Competition emblem', clock: 'Clock', added: 'Added time', plate: 'Bar', teamH: 'Home team colours', teamA: 'Away team colours' };
+const newEdit = () => ({ move: Object.fromEntries(Object.keys(PARTS).map(k => [k, [0, 0]])), color: { names: null, score: null, added: null, clock: null }, size: null, emblem: { show: true, scale: 1 }, pics: {} });
+
+/* ---------- reading folders, zips and CPKs ---------- */
+async function unzip(b) {
+  const d = new DataView(b.buffer, b.byteOffset, b.length); let e = b.length - 22; while (e >= 0 && d.getUint32(e, true) !== 0x06054b50) e--; if (e < 0) throw Error('This zip file cannot be read');
+  const n = d.getUint16(e + 10, true), out = []; let p = d.getUint32(e + 16, true); if (n === 65535 || p === 0xffffffff) throw Error('This zip file is too big. Unpack it and open the folder.');
+  for (let i = 0; i < n; i++) { if (d.getUint32(p, true) !== 0x02014b50) throw Error('This zip file is damaged'); const fl = d.getUint16(p + 8, true), m = d.getUint16(p + 10, true), z = d.getUint32(p + 20, true), nl = d.getUint16(p + 28, true), lo = d.getUint32(p + 42, true), name = new TextDecoder().decode(b.subarray(p + 46, p + 46 + nl)), at = lo + 30 + d.getUint16(lo + 26, true) + d.getUint16(lo + 28, true);
+    p += 46 + nl + d.getUint16(p + 30, true) + d.getUint16(p + 32, true); if (name.endsWith('/')) continue; if (fl & 1) throw Error('This zip file has a password. Unpack it and open the folder.'); if (m !== 0 && m !== 8) throw Error('This zip file is packed in a way the tool cannot read. Unpack it and open the folder.');
+    out.push({ path: name, read: async () => { const c = b.subarray(at, at + z); return m ? new Uint8Array(await new Response(new Blob([c]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer()) : c.slice(); } }); }
+  return out;
+}
+const KNOWN = /^(game2d\w*|licenceTexture\w+|resultTeamRecord\w+|pauseMenu)\.bin$/i;
+/* [{path, read}] -> one group per scoreboard */
+function group(list) {
+  const G = new Map(), put = (r, f, x) => { if (!G.has(r)) G.set(r, { root: r, files: {}, design: null }); if (f) G.get(r).files[f] = x; return G.get(r); };
+  for (const x of list) { const p = x.path.replace(/\\/g, '/'), base = p.split('/').pop(), i = ('/' + p.toLowerCase()).lastIndexOf('/common/'); if (/\.(bak|txt|lua|ini)$/i.test(base)) continue;
+    if (i >= 0) put(p.slice(0, i), 'common/' + p.slice(i + 7), x); else if (KNOWN.test(base)) put(p.slice(0, -base.length), (/^(game2d|pauseMenu)\.bin$/i.test(base) ? GEN : DIR) + base, x); }
+  for (const x of list) { const p = x.path.replace(/\\/g, '/'); if (/(^|\/)design\.json$/i.test(p)) { const g = G.get(p.slice(0, -11)); if (g) g.design = x; } }
+  return [...G.values()].filter(g => Object.keys(g.files).some(n => KNOWN.test(n.split('/').pop())));
+}
+const title = (g, fallback) => g.root.split('/').filter(s => s && !/^(content|livecpk|scoreboard-server|common)$/i.test(s)).pop() || fallback.replace(/\.\w+$/, '');
+/* which game a match bar was made for; null = an older or unknown build */
+function version(t) { let q = null; try { q = t && t.clip('game2d_score') && parts(t); } catch (e) { } return !q ? null : /plateMain$/.test(q.img.plate) ? '2021' : /plateBlueWhite$/.test(q.img.plate) ? '2019' : null; }
+
+/* ---------- pictures ---------- */
+/* some makers store a picture mirrored: right edge in front of the left one */
+const area = (t, r) => { const im = t.image(r.tex); if (!im) return null; const x = Math.max(0, Math.floor(Math.min(r.l, r.r))), y = Math.max(0, Math.floor(Math.min(r.t, r.b))), w = Math.min(im.w, Math.ceil(Math.max(r.l, r.r))) - x, h = Math.min(im.h, Math.ceil(Math.max(r.t, r.b))) - y; return w > 0 && h > 0 ? [x, y, w, h] : null; };
+const pictures = t => t.regs.filter(r => { if (!r.name) return false; const a = area(t, r); return a && a[2] > 2 && a[3] > 2; }).map(r => { const a = area(t, r); return { name: r.name, w: a[2], h: a[3] }; });
+function cut(t, name) { const r = t.region(name), a = r && area(t, r); if (!a) return null; const c = canvas(a[2], a[3]); c.getContext('2d').drawImage(atlas(t, r.tex), ...a, 0, 0, a[2], a[3]); return c; }
+/* does another picture (that passes the filter) use the same place? */
+function overlaps(t, r, other = () => true) { const a = area(t, r); return !!a && t.regs.some(o => { if (o === r || o.tex !== r.tex || !other(o)) return false; const b = area(t, o); return b && b[0] < a[0] + a[2] && b[0] + b[2] > a[0] && b[1] < a[1] + a[3] && b[1] + b[3] > a[1]; }); }
+function setPicture(t, name, img, own) {
+  const r = t.region(name), a = r && area(t, r); if (!a) return false; const im = t.image(r.tex); let [, , w, h] = a;
+  if (own && img) { w = img.width; h = img.height; }
+  /* never paint over a neighbour that shares the same place */
+  const shared = overlaps(t, r);
+  if (w !== a[2] || h !== a[3] || shared) { if (Math.max(im.w, w + 2) > 8192 || im.h + h + 2 > 8192) throw Error('The picture for ' + name + ' is too big for this file'); const fx = r.r < r.l, fy = r.b < r.t; t.grow(name, w, h); if (fx) [r.l, r.r] = [r.r, r.l]; if (fy) [r.t, r.b] = [r.b, r.t]; }
+  const flip = [r.l, r.t, r.r, r.b]; [r.l, r.r] = [Math.min(r.l, r.r), Math.max(r.l, r.r)]; [r.t, r.b] = [Math.min(r.t, r.b), Math.max(r.t, r.b)];
+  const ok = S.paint(t, name, (g, W, H) => { if (img) { g.imageSmoothingQuality = 'high'; g.drawImage(img, 0, 0, W, H); } }); [r.l, r.t, r.r, r.b] = flip; return ok;
+}
+/* the colour most of a picture has */
+function main(cv) { if (!cv) return null; const p = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data, n = {}; let best = null, m = 0; for (let i = 0; i < p.length; i += 4) if (p[i + 3] > 200) { const k = p[i] >> 3 << 10 | p[i + 1] >> 3 << 5 | p[i + 2] >> 3, o = n[k] = n[k] || [0, 0, 0, 0]; o[0] += p[i]; o[1] += p[i + 1]; o[2] += p[i + 2]; if (++o[3] > m) { m = o[3]; best = o; } } return best && toHex(best.slice(0, 3).map(v => v / best[3])); }
+
+/* ---------- texts ---------- */
+const what = (p, win) => /^teamScore_(home|away)$/.test(p.name || '') ? 'score' : win ? null : /^teamName_(home|away)$/.test(p.name || '') ? 'names' : /^losstime$|^aggregate_numbers_/.test(p.name || '') ? 'added' : null;
+function* texts(t) { const q = parts(t); for (const D of Object.values(q.c.defs)) if (D.sprite) for (const b of D.sprite.frames[0]) { const w = what(b, D.sprite === q.win); if (w) yield [w, b, D.sprite, q.c]; } }
+function textColours(t) { const o = {}; for (const [w, b] of [...texts(t)].sort((x, y) => (y[1].name === 'losstime') - (x[1].name === 'losstime'))) if (!o[w]) o[w] = w === 'score' && S.secondScore(t) ? S.secondInk(t) : b.add && b.mul && !(b.mul[0] | b.mul[1] | b.mul[2]) ? toHex(b.add.slice(0, 3)) : b.mul ? toHex(b.mul.slice(0, 3)) : '#ffffff'; const q = parts(t), f = t.region('MatchPlate-texFont-digit8'); o.clock = f && main(cut(t, f.name)) || '#ffffff'; return o; }
+/* the place where the score's size is kept; only known for clips of the usual length */
+const sizeAt = t => { const c = t.clip('game2d_score'); if (c && c.b.length === 49592) { const v = c.d.getFloat64(1120, true); if (v > .2 && v < 1.6) return 1120; } return 0; };
+const scoreSize = t => { const o = sizeAt(t); return o ? t.clip('game2d_score').d.getFloat64(o, true) : null; };
+
+/* ---------- where things really are once the scoreboard has settled ---------- */
+/* both games: 1 aggregate, 5 added time box, 6 clock box, 7 "+3", 9 running clock */
+const known = q => { const n = q.kids.find(p => p.depth === 7), m = q.kids.find(p => p.depth === 9); return !!n && n.name === 'losstime' && !!m && m.name === 'losstime_progress'; };
+const join = a => a.length ? a.reduce((x, b) => [Math.min(x[0], b[0]), Math.min(x[1], b[1]), Math.max(x[2], b[2]), Math.max(x[3], b[3])]) : null, centre = b => [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2];
+function measure(t) { const q = parts(t), c = q.c, m = c.places.find(p => p.sid === null).pos || [0, 0], lab = (s, l) => s.labels[l] ?? 0, item = (sp, f, depth) => S.list(sp, f).find(p => p.depth === depth), o = {}, at = (a, f, depth) => { const w = item(q.win, S.rest(q.win), q.k[a].depth), sp = c.defs[q.k[a].src].sprite, x = item(sp, f(sp), depth); return w && x && { w: w.pos || [0, 0], x, p: x.pos || [0, 0] }; };
+  const H = S.walk(null, t, 'game2d_score', { hits: [], at: [1, 1, -m[0], -m[1]], frame: (n, s, path) => s === q.win ? S.rest(q.win) : n === 'time_texts_motion' ? lab(s, 'scoreTime_time_show') + 6 : n === 'losstime' ? lab(s, 'scoreTime_losstime_show') + 6 : n === 'aggregate' ? lab(s, 'scoreTime_aggregate_show') + 6 : n === 'time' ? lab(s, 'time_disit_2') : n === 'losstime_progress' ? lab(s, 'lossTime_disit_2') : 0 }).filter(h => h.a > .02);
+  const inClock = h => /\/time_texts_motion\//.test(h.path), dig = h => h.name && /texFont_/.test(h.name);
+  o.clockText = join(H.filter(h => inClock(h) && dig(h)).map(h => h.box)); o.clockBox = join(H.filter(h => inClock(h) && h.name === q.img.clock).map(h => h.box)); o.runText = join(H.filter(h => /losstime_progress/.test(h.path) && dig(h)).map(h => h.box));
+  /* text colours as they are once everything has settled */
+  const ink = re => { const h = H.find(h => h.text && re.test(h.name)), p = h && h.p; return p ? p.add && p.mul && !(p.mul[0] | p.mul[1] | p.mul[2]) ? toHex(p.add.slice(0, 3)) : p.mul ? toHex(p.mul.slice(0, 3)) : '#ffffff' : null; }; o.ink = { names: ink(/^teamName_/), added: ink(/^losstime$/), score: S.secondInk(t) || ink(/^teamScore_/) };
+  const f7 = H.find(h => h.text && h.name === 'losstime'); o.addedText = f7 ? f7.box : null; o.aggText = join(H.filter(h => /aggregate_numbers_/.test(h.name) && h.text).map(h => h.box));
+  for (const [k, z] of [['addedBox', 5], ['runBox', 6]]) { const g = at('losstime', s => lab(s, 'scoreTime_losstime_show') + 6, z), d = g && c.defs[g.x.src], r = d && d.image && t.region(d.image); if (r && !(g.x.mul && g.x.mul[3] === 0)) { const s = g.x.scale || [1, 1], w = rsize(r); const X = [g.w[0] + g.p[0], g.w[0] + g.p[0] + w[0] * s[0]], Y = [g.w[1] + g.p[1], g.w[1] + g.p[1] + w[1] * s[1]]; o[k] = [Math.min(...X), Math.min(...Y), Math.max(...X), Math.max(...Y)]; o[k + 'Image'] = d.image; o[k + 'Turn'] = [X[1] < X[0], Y[1] < Y[0]]; } } return o; }
+/* put clock and added time exactly where the opened scoreboard has them */
+function placeClock(t, d) {
+  const K = d.skin, A = K.at, c = t.clip('game2d_score'); let q = parts(t); const put = (n, s) => { t.grow(n, s.w, s.h); S.paint(t, n, (g, w, h) => g.drawImage(s.img, 0, 0, w, h)); }, clockImg = q.img.clock, idOf = n => +Object.keys(c.defs).find(i => c.defs[i].image === n);
+  /* PES 2021 has one picture for both boxes: added time borrows the one of the aggregate score */
+  let addedImg = q.lt.frames[0].concat(...q.lt.frames).filter(p => p.depth === 5 && p.src !== undefined).map(p => c.defs[p.src].image)[0]; if (!addedImg) throw Error('The added time box of this game was not found');
+  if (addedImg === clockImg) { const n = 'game2dPes_socre_plateAggregateScore', id = idOf(n); if (id && t.region(n)) { for (const f of q.lt.frames) for (const p of f) if (p.depth === 5 && p.src !== undefined) c.setSrc(p, id); addedImg = n; const ag = c.defs[q.kids.find(p => p.depth === 1).src].sprite; let first = true; for (const z of [...new Set(ag.frames.flat().filter(p => p.src === id).map(p => p.depth))]) { if (!first) for (const f of ag.frames) for (const p of f) if (!p.remove && p.depth === z && p.pos) c.set(p, 'pos', [-6000, p.pos[1]]); first = false; } } }
+  put(clockImg, K.clock); if (addedImg !== clockImg) put(addedImg, K.added);
+  const dc = [0, 1].map(i => d.el.clock[i] - A.el.clock[i]), da = [0, 1].map(i => d.el.added[i] - A.el.added[i]), shift = (sp, depth, D) => { for (const f of sp.frames) for (const p of f) if (!p.remove && p.depth === depth && p.pos) c.set(p, 'pos', [p.pos[0] + D[0], p.pos[1] + D[1]]); }, to = (want, have, D) => want && have ? [0, 1].map(i => centre(want)[i] + D[i] - centre(have)[i]) : null, corner = (want, have, D) => want && have ? [want[0] + D[0] - have[0], want[1] + D[1] - have[1]] : [-6000, 0];
+  let M = measure(t), v = to(A.clockText, M.clockText, dc); if (v) shift(q.win, q.k.clock.depth, v); M = measure(t);
+  if (M.clockBox) { const w = corner(A.clockBox, M.clockBox, dc), id = idOf(clockImg), seen = new Set(), go = s => { if (!s || seen.has(s)) return; seen.add(s); const on = {}; for (const f of s.frames) for (const p of f) { if (p.remove) { delete on[p.depth]; continue; } if (p.src !== undefined) { on[p.depth] = p.src === id; go((c.defs[p.src] || {}).sprite); } if (on[p.depth] && p.pos) c.set(p, 'pos', [p.pos[0] + w[0], p.pos[1] + w[1]]); } }; go(c.defs[q.k.clock.src].sprite); }
+  M = measure(t); if ((v = to(A.runText, M.runText, dc))) shift(q.lt, 9, v); if (M.runBox) shift(q.lt, 6, corner(A.runBox, M.runBox, dc)); if ((v = to(A.addedText, M.addedText, da))) shift(q.lt, 7, v); if (M.addedBox) shift(q.lt, 5, corner(A.addedBox, M.addedBox, da)); if ((v = to(A.aggText || A.addedText, M.aggText, da))) shift(q.lt, 1, v);
+}
+
+/* ---------- editing ---------- */
+function editMain(t, e) {
+  const moved = Object.values(e.move).some(m => m[0] || m[1]), col = ['names', 'score', 'added'].filter(k => e.color[k]), em = !e.emblem.show || e.emblem.scale !== 1; if (!moved && !col.length && !em && e.size === null && !e.color.clock) return;
+  if (!parts(t)) throw Error('In this scoreboard only the pictures can be edited');
+  if (e.size !== null) { const o = sizeAt(t); if (o) { const c = t.clip('game2d_score'); c.d.setFloat64(o, e.size, true); c.dirty = true; } }
+  if (col.length) S.makeRoom(t);
+  const q = parts(t), { c, k, win } = q, M = e.move, shift = (p, D) => { if (p.pos && (D[0] || D[1])) c.set(p, 'pos', [p.pos[0] + D[0], p.pos[1] + D[1]]); }, move = (a, D) => { for (const f of win.frames) for (const p of f) if (!p.remove && p.depth === k[a].depth) shift(p, D); };
+  for (const a of ['home', 'away', 'scoreH', 'scoreA', 'clock', 'plate']) move(a, M[a]); const two = S.secondScore(t); if (two) { shift(two[0], M.scoreH); shift(two[1], M.scoreA); }
+  move('losstime', M.clock); const A = [M.added[0] - M.clock[0], M.added[1] - M.clock[1]], low = known(q) ? [1, 5, 7] : q.kids.filter(p => p.pos && p.pos[1] > 0).map(p => p.depth); for (const f of q.lt.frames) for (const p of f) if (!p.remove && low.includes(p.depth)) shift(p, A);
+  move('cards', M.home); for (const p of q.cards.frames[0]) if (p.name === 'cardNum_away') shift(p, [M.away[0] - M.home[0], M.away[1] - M.home[1]]);
+  for (const p of q.tc.frames[0]) if (/TeamColor_home$/.test(p.name || '')) shift(p, M.teamH); else if (/TeamColor_away$/.test(p.name || '')) shift(p, M.teamA);
+  if (em || M.emblem[0] || M.emblem[1]) { const s0 = e.emblem.show ? e.emblem.scale : .002, b = box(t, c, k.emblem.src, p => p.name === 'emblemCompe'), mx = (b[0] + b[2]) / 2, my = (b[1] + b[3]) / 2; let last = k.emblem.scale || [1, 1];
+    for (const f of win.frames) for (const p of f) if (!p.remove && p.depth === k.emblem.depth && p.pos) { const s = p.scale || last; last = s; const n = p.scale ? s.map(v => Math.min(v * s0, p.flags & 0x100 ? 9 : .999)) : s; const at = [p.pos[0] + mx * (s[0] - n[0]) + M.emblem[0], p.pos[1] + my * (s[1] - n[1]) + M.emblem[1]]; if (p.scale) c.set(p, 'scale', n); c.set(p, 'pos', at); } }
+  if (col.length) for (const [w, b, sp] of texts(t)) if (e.color[w]) for (const f of sp.frames) for (const p of f) if (!p.remove && p.depth === b.depth) S.tint(c, p, hex(e.color[w]));
+  if (e.color.clock) recolour(t, e.color.clock);
+}
+function recolour(t, colour) { const C = hex(colour); for (const r of t.regs) if (/texFont/.test(r.name || '')) { if (overlaps(t, r, o => !/texFont/.test(o.name || ''))) { const old = cut(t, r.name); t.grow(r.name, old.width, old.height); S.paint(t, r.name, g => g.drawImage(old, 0, 0)); } const a = area(t, r); if (!a) continue; const im = t.image(r.tex); for (let y = a[1]; y < a[1] + a[3]; y++) for (let x = a[0]; x < a[0] + a[2]; x++) { const i = 4 * (y * im.w + x); im.px[i] = C[0]; im.px[i + 1] = C[1]; im.px[i + 2] = C[2]; } t.dirty.add(r.tex); im.cv = null; } }
+const isMain = n => /\/licence\/game2dPes2?\.bin$/.test(n), isLayout = n => /\/licence\/game2dPesLayout\.bin$/.test(n);
+/* raw: unpacked bytes of one file; imgs: {picture id: image}; base: the same file already read (its pictures are reused) */
+function editFile(raw, name, D, imgs, base) {
+  const t = new P.Txp(raw), e = D.edit, own = Object.entries(e.pics).filter(([k]) => k.split('|')[0] === name || isMain(name) && isMain(k.split('|')[0]));
+  if (base && !own.length && !(isMain(name) && e.color.clock)) t.img = base.img;
+  if (isLayout(name) && (D.pos.x || D.pos.y)) { const c = t.clip('game2dLicenceLayout'), p = c && c.places.find(p => p.name === 'game2d_score'); if (!p) throw Error('The place on the screen cannot be changed in this scoreboard'); c.set(p, 'pos', [p.pos[0] + D.pos.x, p.pos[1] + D.pos.y]); }
+  for (const [k, v] of own) { const n = k.split('|')[1]; if (v.hide) setPicture(t, n, null); else if (imgs[v.id]) setPicture(t, n, imgs[v.id], v.own); else throw Error('The new picture for ' + n + ' is missing'); }
+  if (isMain(name)) editMain(t, e); return t;
+}
+/* middle of the scoreboard on a 1920 x 1080 screen */
+function middle(t, layout, ver) { const w = t.clip('game2d_score').places.find(p => p.sid === null), d = layout && layout.clip('game2dLicenceLayout'), l = d && d.places.find(p => p.name === 'game2d_score'); const o = l ? l.pos : HOME[ver]; return [o[0] + w.pos[0], o[1] + w.pos[1]]; }
+
+/* ---------- converting: the look of an opened scoreboard becomes a design ---------- */
+function toDesign(t, name) {
+  const q = parts(t); if (!q) throw Error('This scoreboard is built differently (made for an older game) and cannot be converted'); const O = original(t), { c, k } = q, end = S.list(q.win, S.rest(q.win)), still = a => { const p = end.find(p => p.depth === k[a].depth); return p && p.pos ? p.pos : k[a].pos || [0, 0]; }, late = a => { const f = k[a].pos || [0, 0], r = still(a); return [O[a][0] + r[0] - f[0], O[a][1] + r[1] - f[1]]; }, col = colours(t), url = cv => cv.toDataURL('image/png'), xy = p => p.map(v => Math.round(v * 20) / 20);
+  const pl = cut(t, q.img.plate), wrap = k.plate, place = (() => { /* the bar sits in the clip itself or one level down */ let d = c.defs[wrap.src], s = wrap.scale || [1, 1], o = still('plate').slice(); for (let i = 0; d && d.sprite && i < 6; i++) { const p = d.sprite.frames[0][0]; o = [o[0] + s[0] * (p.pos || [0, 0])[0], o[1] + s[1] * (p.pos || [0, 0])[1]]; s = [s[0] * (p.scale || [1, 1])[0], s[1] * (p.scale || [1, 1])[1]]; d = c.defs[p.src]; } return { s, o }; })();
+  const seen = bounds(pl) || [0, 0, 2, 2], bar = canvas(seen[2] - seen[0], seen[3] - seen[1]); bar.getContext('2d').drawImage(pl, -seen[0], -seen[1]);
+  const w = bar.width * Math.abs(place.s[0]), h = bar.height * Math.abs(place.s[1]), x = place.o[0] + Math.min(seen[0] * place.s[0], seen[2] * place.s[0]), y = place.o[1] + Math.min(seen[1] * place.s[1], seen[3] * place.s[1]);
+  const ck = cut(t, q.img.clock), at = measure(t), ad = (at.addedBoxImage && at.addedBoxImage !== q.img.clock && cut(t, at.addedBoxImage)) || (O.sameBox || !at.addedBoxImage ? ck : cut(t, q.img.added)), ab = at.addedBox, aw = ab ? Math.max(2, Math.round(ab[2] - ab[0])) : ad.width, ah = ab ? Math.max(2, Math.round(ab[3] - ab[1])) : ad.height, skin = { plate: { src: url(bar), x, y, w, h }, clock: { src: url(ck), w: ck.width, h: ck.height }, added: { src: url(turned(ad, aw, ah, at.addedBoxTurn)), w: aw, h: ah }, digits: {}, team: [], cards: null };
+  for (const r of t.regs) { const m = /^MatchPlate-texFont-(\w+)$/.exec(r.name || ''), cv = m && cut(t, r.name); if (cv && bounds(cv)) skin.digits[m[1]] = { src: url(cv) }; }
+  const tp = k.team.pos || [0, 0], ts = k.team.scale || [1, 1]; skin.team = ['firstTeamColor_home', 'secondTeamColor_home', 'firstTeamColor_away', 'secondTeamColor_away'].map(n => { const p = q.tc.frames[0].find(p => p.name === n); if (!p) return [0, 0, 0, 0]; const s = p.scale || [1, 1], o = p.pos || [0, 0], b = box(t, c, p.src) || [0, 0, 0, 0], X = [b[0], b[2]].map(v => tp[0] + ts[0] * (o[0] + s[0] * v)), Y = [b[1], b[3]].map(v => tp[1] + ts[1] * (o[1] + s[1] * v)); return [Math.min(...X), Math.min(...Y), Math.abs(X[1] - X[0]), Math.abs(Y[1] - Y[0])]; });
+  const neg = n => { const p = q.tc.frames[0].find(p => p.name === n); return !!(p && p.scale && p.scale[0] < 0); }; skin.flip = [false, false, neg('firstTeamColor_away') !== neg('firstTeamColor_home'), neg('secondTeamColor_away') !== neg('secondTeamColor_home')];
+  const pics = ['firstTeamColor_home', 'secondTeamColor_home'].map(n => { const p = q.tc.frames[0].find(p => p.name === n), r = p && q.pic(p) && t.region(q.pic(p)); let cv = r && cut(t, r.name); if (cv && (r.r < r.l) !== !!(p.scale && p.scale[0] < 0)) { const m = canvas(cv.width, cv.height), g = m.getContext('2d'); g.translate(cv.width, 0); g.scale(-1, 1); g.drawImage(cv, 0, 0); cv = m; } return cv && !plain(cv) ? { src: url(cv), w: cv.width, h: cv.height } : null; }); if (pics[0]) skin.teamA = pics[0]; if (pics[1]) skin.teamB = pics[1];
+  const ca = q.cards.frames[0].find(p => p.name === 'cardNum_away'); skin.cards = { home: k.cards.pos || [0, 0], away: ca && ca.pos || null };
+  const two = S.secondScore(t), pos = Object.fromEntries(['home', 'away', 'scoreH', 'scoreA', 'emblem'].map(a => [a, late(a)])); if (two) two.forEach((p, i) => { pos[i ? 'scoreA' : 'scoreH'] = [p.pos[0] + 13, p.pos[1] + 21]; }); pos.clock = at.clockBox || at.clockText ? centre(at.clockBox || at.clockText) : O.clock; pos.added = at.addedBox || at.addedText ? centre(at.addedBox || at.addedText) : O.added; for (const a in pos) pos[a] = xy(pos[a]); at.el = { clock: pos.clock.slice(), added: pos.added.slice() }; skin.at = at;
+  const es = k.emblem.scale || [1, 1], eb = box(t, c, k.emblem.src, p => p.name === 'emblemCompe') || [0, 0, 128, 128], size = Math.abs((eb[3] - eb[1]) * es[1]), bc = main(bar) || '#202020', cc = main(ck) || bc, ac = main(ad) || cc, limit = (v, a, b) => Math.max(a, Math.min(b, v));
+  return root.PRESETS.make({ name, el: pos, plate: { shape: 'square', x0: Math.round(limit(x, -700, -10)), x1: Math.round(limit(x + w, 10, 700)), y0: Math.round(limit(y, -120, -10)), y1: Math.round(limit(y + h, 10, 120)), color: bc, color2: bc },
+    clock: { shape: 'square', color: cc, color2: cc, text: col.clock, w: ck.width, h: ck.height }, added: { shape: 'square', color: ac, color2: ac, text: col.added || '#ffffff', w: aw, h: ah }, names: { color: col.names || '#ffffff' }, score: { color: col.score || '#ffffff', size: scoreSize(t) || .688, box: 'none' }, team: { mode: 'skin', size: 4 }, emblem: { show: size > 3, size: size > 3 ? Math.round(limit(size, 6, 160)) : 42 }, skin });
+}
+const turned = (cv, w, h, t) => { const c = canvas(w, h), g = c.getContext('2d'); if (t && t[0]) { g.translate(w, 0); g.scale(-1, 1); } if (t && t[1]) { g.translate(0, h); g.scale(1, -1); } g.drawImage(cv, 0, 0, w, h); return c; };
+/* what the player sees: the settled colours where they are known */
+function colours(t) { const o = textColours(t), i = measure(t).ink; for (const k in i) if (i[k]) o[k] = i[k]; return o; }
+function bounds(cv) { const w = cv.width, h = cv.height, p = cv.getContext('2d').getImageData(0, 0, w, h).data; let a = w, b = h, c = -1, d = -1; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (p[4 * (y * w + x) + 3] > 2) { if (x < a) a = x; if (x > c) c = x; if (y < b) b = y; if (y > d) d = y; } return c < 0 ? null : [a, b, c + 1, d + 1]; }
+/* a plain white mark can be stretched freely, any other shape has to be taken along */
+function plain(cv) { const w = cv.width, h = cv.height, p = cv.getContext('2d').getImageData(0, 0, w, h).data; for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const i = 4 * (y * w + x); if (p[i] < 235 || p[i + 1] < 235 || p[i + 2] < 235 || p[i + 3] < 235) return false; } return true; }
+
+root.PK = { measure, colours, placeClock, PARTS, newEdit, unzip, group, title, version, pictures, cut, setPicture, main, bounds, textColours, scoreSize, editFile, middle, toDesign, isMain, isLayout, KNOWN };
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+
+</script>
+<script>
+window.LUA="--[[ scoreboard_server.lua v1.1.2: a scoreboard server for PES 2019 and the normal Sider 5.4.2.\nGives every competition its own scoreboard. Needs no other module or library.\n\ncontent\\scoreboard-server\\map.txt says which folder is used when:\n    game = 2019            how the groups of a competition are numbered (2019 or 2021)\n    default = Name         every match that is not listed\n    17 = Name              competition id (doc\\tournaments.txt); 65535 = exhibition match\n    17 = Other name        a second line for the same competition: one is picked per match\n    18 = none              the game's own scoreboard\n    same league = on       exhibition match of two teams from one league: that league's scoreboard\n    also = Name            only for choosing by hand in the overlay\n\"17, Name\" works too. Without a map.txt, map_competitions.txt is read.\n\nOverlay (Space; 1 = next module): Page Up / Page Down choose a scoreboard by hand, 0 reads map.txt again.\nA choice counts from the next time the game loads the match graphics.\n\nThe idea, the folder layout and the light/dark name folders come from Zlac's Scoreboard Server\n(evo-web), written here from scratch. Thanks to juce for Sider and its documentation. ]]\n\nlocal m = { version = \"1.1.2\" }\nlocal DIR = \"content\\\\scoreboard-server\\\\\"\nlocal root, map, names, opt, exists\nlocal hand = 0              -- 0 = automatic, otherwise the number in names\nlocal match, pick = nil, {} -- one random choice per match\nlocal shade                 -- \"LightHome_DarkAway\" and so on\nlocal league = {}           -- team id -> competition id of its league\nlocal note = \"\"\n\n-- The game's league numbers (CompetitionEntry.bin) -> competition ids (CompetitionRegulation.bin)\nlocal LEAGUES = { [9] = 17, [10] = 18, [11] = 19, [12] = 20, [13] = 21, [14] = 22, [21] = 29, [22] = 30, [23] = 67, [39] = 50, [41] = 52, [66] = 79,\n    [68] = 81, [111] = 115, [114] = 116, [117] = 117, [119] = 118, [122] = 119, [125] = 120, [128] = 141, [137] = 133, [139] = 162 }\n\nlocal function is_file(path)\n    if exists[path] == nil then\n        local f = io.open(path, \"rb\")\n        exists[path] = f ~= nil\n        if f then f:close() end\n    end\n    return exists[path]\nend\n\nlocal function read_map()\n    map, names, opt, exists, pick, match = {}, {}, {}, {}, {}, nil\n    local f, file = nil, nil\n    for _, n in ipairs({ \"map.txt\", \"map_competitions.txt\" }) do\n        f = io.open(root .. n, \"r\")\n        if f then file = n break end\n    end\n    if not f then note = \"no map.txt in \" .. root log(note) return end\n    local known = {}\n    for line in f:lines() do\n        line = line:gsub(\"^\\239\\187\\191\", \"\"):gsub(\"#.*\", \"\")\n        local id, name = line:match(\"^%s*([%w ]-)%s*[=,]%s*(.-)%s*$\")\n        if id and id ~= \"\" and name ~= \"\" then\n            id = id:lower()\n            if id == \"game\" or id == \"same league\" then opt[id] = name:lower()\n            else\n                name = name:gsub(\"/\", \"\\\\\")\n                if name:lower() == \"none\" then name = \"\" elseif not known[name:lower()] then known[name:lower()] = true names[#names + 1] = name end\n                if id ~= \"also\" then\n                    id = tonumber(id) or id\n                    map[id] = map[id] or {}\n                    table.insert(map[id], name)\n                end\n            end\n        end\n    end\n    f:close()\n    if hand > #names then hand = 0 end\n    note = string.format(\"%s: %d scoreboards\", file, #names)\n    log(note)\nend\n\n-- the map entry for this match\nlocal function entry(ctx)\n    local id = tonumber(ctx.tournament_id)\n    if id == 65535 and opt[\"same league\"] ~= \"off\" then\n        local l = league[ctx.home_team]\n        if l and l == league[ctx.away_team] and map[l] then return l end\n    end\n    if id and map[id] then return id end\n    -- groups have ids of their own: PES 2019 34 = World Cup groups, 6800..6807 = groups A..H; PES 2021 34 + 1024, 34 + 2048 ...\n    if id and id < 65535 then\n        local main\n        if (opt.game or \"2019\") == \"2019\" and id >= 200 then main = math.floor(id / 200) end\n        if opt.game == \"2021\" and id >= 1024 then main = id % 1024 end\n        if main and map[main] then return main end\n    end\n    if map.default then return \"default\" end\nend\n\nlocal function choose(ctx)\n    if hand > 0 then return names[hand] end\n    local e = entry(ctx)\n    if not e then return end\n    local list = map[e]\n    if #list == 1 then return list[1] ~= \"\" and list[1] or nil end\n    if not pick[e] then pick[e] = math.random(#list) end\n    local n = list[pick[e]]\n    return n ~= \"\" and n or nil\nend\n\nlocal function path_for(ctx, filename)\n    if not filename then return end\n    if not (filename:find(\"common\\\\menu\\\\\", 1, true) or filename:find(\"common\\\\render\\\\symbol\\\\flag\", 1, true) or filename:find(\"movie\\\\fade\", 1, true)) then return end\n    local name = choose(ctx)\n    if not name then return end\n    local base = root .. name .. \"\\\\\"\n    if shade then\n        local p = base .. \"contrast_names\\\\\" .. shade .. \"\\\\\" .. filename\n        if is_file(p) then return p end\n    end\n    local p = base .. filename\n    if is_file(p) then return p end\nend\n\nfunction m.make_key(ctx, filename) return path_for(ctx, filename) end\n-- the first time in a match that a file is handed over, say so in sider.log\nlocal told = {}\nfunction m.get_filepath(ctx, filename, key)\n    local p = path_for(ctx, filename)\n    if p and not told[filename] then\n        told[filename] = true\n        log(string.format(\"%s: %s from %s\", os.date(\"%H:%M:%S\"), filename, choose(ctx) or \"?\"))\n    end\n    return p\nend\n\n-- a new match: pick again where several scoreboards share a competition\nfunction m.set_teams(ctx, home, away)\n    local now = table.concat({ tostring(home), tostring(away), tostring(ctx.tournament_id), tostring(ctx.match_id), tostring(ctx.match_info) }, \"/\")\n    if now ~= match then match, pick, shade, told = now, {}, nil, {} end\nend\n\n-- packs may hold extra files for light or dark team colours\nlocal function light(kit)\n    local c = kit and (kit.UniColor_Color1 or kit.ShirtColor1)\n    local r, g, b = tostring(c or \"\"):match(\"^#?(%x%x)(%x%x)(%x%x)\")\n    if not r then return end\n    return 0.2126 * tonumber(r, 16) + 0.7152 * tonumber(g, 16) + 0.0722 * tonumber(b, 16) >= 150\nend\nfunction m.after_set_conditions(ctx)\n    shade = nil\n    local kits = ctx.kits\n    if kits and ctx.home_team and ctx.away_team then\n        local hk, ak = kits.get_current_kit_id(0), kits.get_current_kit_id(1)\n        local h = hk and light(kits.get(ctx.home_team, hk))\n        local a = ak and light(kits.get(ctx.away_team, ak))\n        if h ~= nil and a ~= nil then shade = (h and \"DarkHome\" or \"LightHome\") .. \"_\" .. (a and \"DarkAway\" or \"LightAway\") end\n    end\n    log(string.format(\"competition %s, teams %s - %s: %s\", tostring(ctx.tournament_id), tostring(ctx.home_team), tostring(ctx.away_team), choose(ctx) or \"the game's own scoreboard\"))\nend\n\n-- which team plays in which league: read from the list the game itself loads\nlocal parts\nlocal function read_leagues(data)\n    data = zlib.unpack(data) or data\n    if #data == 0 or #data % 12 ~= 0 then return end\n    local found, n, count = {}, 0, {}\n    for i = 1, #data, 12 do\n        local a, b = data:byte(i, i + 1)\n        local l = LEAGUES[data:byte(i + 8)]\n        if l and data:byte(i + 9) == 0 then found[a + 256 * b] = l n = n + 1 count[l] = (count[l] or 0) + 1 end\n    end\n    -- England's first league has 20 teams; anything else means the file is built differently\n    if (count[17] or 0) < 16 or count[17] > 24 then log(\"team list not understood, exhibition matches use their own entry\") return end\n    league = found\n    log(string.format(\"%d teams in their leagues\", n))\nend\nfunction m.data_ready(ctx, filename, addr, len, total, offset)\n    if filename ~= \"common\\\\etc\\\\pesdb\\\\CompetitionEntry.bin\" then return end\n    if offset == 0 or not parts then parts = {} end\n    parts[#parts + 1] = memory.read(addr, len)\n    if offset + len >= total then\n        local all = table.concat(parts)\n        parts = nil\n        read_leagues(all)\n    end\nend\n\nfunction m.key_down(ctx, vkey)\n    if vkey == 0x30 then read_map()\n    elseif #names > 0 and vkey == 0x22 then hand = (hand + 1) % (#names + 1)\n    elseif #names > 0 and vkey == 0x21 then hand = (hand - 1) % (#names + 1) end\nend\n\nfunction m.overlay_on(ctx)\n    local name = choose(ctx)\n    local text = string.format(\"Scoreboard Server for PES 2019, v%s   (%s)\\nCompetition: %s\\nScoreboard: %s   [%s]\\nPage Up / Page Down: choose by hand     0: read map.txt again\",\n        m.version, note, tostring(ctx.tournament_id), name or \"the game's own\", hand > 0 and \"chosen by hand\" or \"automatic\")\n    local image = name and root .. name .. \"\\\\preview.dds\"\n    if image and is_file(image) then return text, image, { image_width = 0.15, image_hmargin = 10, image_vmargin = 10 } end\n    return text\nend\n\nfunction m.init(ctx)\n    root = (ctx.sider_dir or \".\\\\\") .. DIR\n    math.randomseed(os.time())\n    read_map()\n    ctx.register(\"livecpk_make_key\", m.make_key)\n    ctx.register(\"livecpk_get_filepath\", m.get_filepath)\n    ctx.register(\"livecpk_data_ready\", m.data_ready)\n    ctx.register(\"set_teams\", m.set_teams)\n    ctx.register(\"after_set_conditions\", m.after_set_conditions)\n    ctx.register(\"overlay_on\", m.overlay_on)\n    ctx.register(\"key_down\", m.key_down)\nend\n\nreturn m\n";
+</script>
+<script>
+(function () {
+'use strict';
+const $ = s => document.querySelector(s), el = (t, a, ...k) => { const e = document.createElement(t); for (const n in a || {}) n.startsWith('on') ? e.addEventListener(n.slice(2), a[n]) : n in e && n !== 'list' ? e[n] = a[n] : e.setAttribute(n, a[n]); e.append(...k); return e; };
+const COMPS = [[65535, 'Exhibition match'], [2, 'Champions League play-off'], [3, 'Champions League groups'], [4, 'Champions League knockout'], [5, 'Europa League groups'], [6, 'Europa League knockout'], [7, 'UEFA Super Cup'], [1, 'Club World Cup'], [17, 'England league 1'], [79, 'England league 2'], [80, 'Spain league 2 (2021)'], [82, 'Italy league 2 (2021)'], [163, 'Brazil league 2 (2021)'], [23, 'England cup'], [86, 'England super cup'], [19, 'Spain league'], [25, 'Spain cup'], [87, 'Spain super cup'], [18, 'Italy league'], [24, 'Italy cup'], [89, 'Italy super cup'], [20, 'France league 1'], [81, 'France league 2'], [26, 'France cup'], [88, 'France super cup'], [21, 'Netherlands league'], [27, 'Netherlands cup'], [90, 'Netherlands super cup'], [22, 'Portugal league'], [28, 'Portugal cup'], [91, 'Portugal super cup'], [115, 'Belgium league'], [122, 'Belgium cup'], [116, 'Russia league'], [118, 'Turkey league'], [117, 'Switzerland league'], [133, 'Scotland league'], [141, 'Denmark league'], [29, 'Brazil league'], [31, 'Brazil cup'], [30, 'Argentina league'], [59, 'Argentina cup'], [67, 'Chile league'], [119, 'Colombia league'], [120, 'China league'], [162, 'Thailand league'], [8, 'Libertadores play-off'], [9, 'Libertadores groups'], [10, 'Libertadores knockout'], [34, 'World Cup groups'], [35, 'World Cup knockout'], [41, 'Euro groups'], [42, 'Euro knockout'], [104, 'Copa America groups'], [43, 'Copa America knockout'], [44, 'Asian Cup groups'], [45, 'Asian Cup knockout'], [46, 'Africa Cup'], [50, 'PES League Europe (Smoke Patch: Bundesliga)'], [51, 'PES League America'], [52, 'PES League Asia'], [99, 'Konami League']];
+const FONTS = ['Bahnschrift', 'Segoe UI', 'Arial', 'Arial Narrow', 'Impact', 'Trebuchet MS', 'Verdana', 'Franklin Gothic Medium', 'Georgia', 'Consolas'];
+const TARGET = { 2019: 'PES 2019', 2020: 'PES 2020 (untested)', 2021: 'PES 2021 (files checked, not tried in the game)' };
+const S = { boards: [], cur: 0, view: { added: true, cards: false, agg: false, long: false }, game: null, lic: 'Pes', undo: [], redo: [] }; window.APP = S;
+const d = () => S.boards[S.cur], clone = o => JSON.parse(JSON.stringify(o, (k, v) => k === 'img' ? undefined : v));
+const say = (t, bad) => { const m = $('#msg'); m.textContent = t; m.className = bad ? 'bad' : ''; };
+
+/* ---- the game's files ---- */
+S.open = async src => {
+  await S.loading;
+  const cpk = await PES.cpkOpen(src), names = [...cpk.files.keys()], ver = SB.detect(names), lics = SB.licences(names); if (!lics.length) throw Error('No scoreboard files in this file. It has to be dt11_x64.cpk from the game\'s Data folder.');
+  const G = { ver, names, lics: [], bad: [], raw: {}, orig: {}, grown: {}, wrap: {} };
+  G.load = async n => { if (!G.raw[n]) { G.orig[n] = await cpk.get(n); G.raw[n] = await PES.unpack(G.orig[n]); } return G.raw[n]; };
+  for (const l of lics) { const s = SB.fileSet(l, names); try { const t = new PES.Txp(await G.load(SB.DIR + s.main[0])); (SB.parts(t) ? G.lics : G.bad).push(l); } catch (e) { G.bad.push(l); } }
+  if (!G.lics.includes('Pes')) throw Error('The scoreboard in this version of the game is built differently. Not supported yet.');
+  for (const l of G.lics) for (const n of SB.fileSet(l, names).main) { const t = new PES.Txp(await G.load(SB.DIR + n)); SB.makeRoom(t); G.grown[SB.DIR + n] = t.build(); }
+  await G.load(SB.DIR + SB.fileSet('Pes', names).layout[0]);
+  /* name plates, pause screen, half time screen */
+  G.screens = {}; for (const [k, n] of [...Object.entries(SB.FILES), ...G.lics.map(l => ['result', SB.resultFile(l)])]) if (names.includes(n)) try { const t = new PES.Txp(await G.load(n)); SB.room(t, n); const raw = t.build(); SB.applyScreen(raw, n, PRESETS.make({})); G.grown[n] = raw; (G.screens[k] = G.screens[k] || []).push(n); } catch (e) { console.warn(n, e.message); }
+  G.ext = []; for (const n of ['system/cmnTexturePes', 'system/cmnPlate', 'system/cmnTexture', 'licence/licenceTexturePes']) if (names.includes('common/menu/' + n + '.bin')) G.ext.push(new PES.Txp(await G.load('common/menu/' + n + '.bin')));
+  S.game = G; S.lic = 'Pes'; $('#game').textContent = TARGET[ver] + ' opened'; $('#start').hidden = true; $('#work').hidden = false; build(); draw(); return G;
+};
+const src = f => ({ size: f.size, read: async (o, n) => new Uint8Array(await f.slice(o, o + n).arrayBuffer()) });
+async function pick(f) { if (!f) return; try { say('Reading ' + f.name + ' …'); await S.open(src(f)); say('Pick a sample on the left, or open an existing scoreboard. Change it on the right; drag parts in the close-up.'); if (S.wantConvert) { const b = S.wantConvert; S.wantConvert = null; if (S.boards.includes(b)) if (fits(b)) say(`That is ${label(S.game.ver)} again. To convert "${b.name}", choose dt11_x64.cpk from the Data folder of the other game.`, 1); else { S.cur = S.boards.indexOf(b); await convert(b); } } } catch (e) { say(e.message, 1); console.error(e); } }
+
+/* ---- one scoreboard as files ---- */
+function files(D, lic) { const G = S.game, s = SB.fileSet(lic, G.names), f = {}; for (const n of s.main) f[SB.DIR + n] = D.keep ? G.raw[SB.DIR + n] : G.grown[SB.DIR + n]; for (const n of [...s.layout, ...s.rest]) f[SB.DIR + n] = G.raw[SB.DIR + n]; const p = a => a.map(n => SB.DIR + n); return [f, { main: p(s.main), layout: p(s.layout), rest: p(s.rest) }]; }
+async function withLogo(D) { if (D.logo && D.logo.src && !(D.logo.img && D.logo.img.src === D.logo.src)) { const i = new Image(); i.src = D.logo.src; await i.decode(); D.logo.img = i; } if (D.logo && !D.logo.src) D.logo.img = null;
+  if (D.skin) for (const k of [D.skin.plate, D.skin.clock, D.skin.added, D.skin.teamA, D.skin.teamB, ...Object.values(D.skin.digits || {})]) if (k && !k.img) k.img = await picture(k.src); }
+const pictureOf = new Map(); async function picture(src) { if (!pictureOf.has(src)) { const i = new Image(); i.src = src; await i.decode(); pictureOf.set(src, i); } return pictureOf.get(src); }
+async function readBack(A, raw, bin, n) {
+      /* read the finished file back and compare it with what was meant */
+      const back = await PES.unpack(bin); if (!PES.same(back, raw)) throw Error(n + ': the written file reads back differently'); const u = new PES.Txp(back); for (const i of A.dirty) { const a = A.image(i).px, b = u.image(i).px; if (!PES.same(a, b)) throw Error(n + ': picture ' + i + ' reads back differently'); }
+      { const w = u.misplaced(); if (w.length) throw Error(n + ': ' + w.join(', ') + ' would be lost in the game'); }
+      if (A.regs.some((r, i) => ['l', 't', 'r', 'b'].some(k => r[k] !== u.regs[i][k]))) throw Error(n + ': a picture\'s place reads back differently');
+      for (const w of A.swf) { const X = A.clip(w.name).places, B = u.clip(w.name).places, near = (x, y, e) => x === undefined ? y === undefined : !!y && x.every((v, i) => Math.abs(v - y[i]) <= e); if (X.length !== B.length || X.some((x, i) => !x.damaged && (!near(x.pos, B[i].pos, .051) || !near(x.scale, B[i].scale, .001) || !near(x.mul, B[i].mul, 0) || !near(x.add, B[i].add, 0) || x.name !== B[i].name))) throw Error(n + ': ' + w.name + ' reads back differently'); }
+      return u;
+}
+S.exportOne = async (D, lics) => {
+  if (D.pack) return exportPack(D);
+  const G = S.game, out = {}, rep = []; await withLogo(D);
+  for (const l of lics) { const s = SB.fileSet(l, G.names); for (const n of [...s.main, ...s.layout, ...s.rest]) await G.load(SB.DIR + n);
+    const [f, set] = files(D, l), T = SB.apply(f, set, D), mine = D.keep ? [] : Object.entries(G.screens).flatMap(([k, a]) => D[k].on ? a.filter(n => k === 'result' ? n === SB.resultFile(l) : l === 'Pes') : []); for (const n of mine) T[n] = SB.applyScreen(G.grown[n], n, D);
+    for (const n in T) { const raw = T[n].build(), same = PES.same(raw, G.raw[n]), bin = same ? G.orig[n] : await PES.pack(raw);
+      const u = await readBack(T[n], raw, bin, n);
+      if (set.main.includes(n) && !D.keep) { const bad = SB.wrongColours(u, D, new PES.Txp(G.raw[n])); if (bad.length) throw Error(n + ': wrong colour in ' + bad.join(', ')); }
+      if (mine.includes(n)) { const bad = SB.wrongScreen(u, n, D); if (bad.length) throw Error(n + ': wrong colour in ' + bad.join(', ')); }
+      if (!same || D.keep) out[n] = bin; rep.push([n, same ? 'unchanged' : 'changed', bin.length]); } }
+  return { out, rep };
+};
+const safe = n => n.replace(/[^\w \-().]/g, '').trim().replace(/\.+$/, '') || 'Scoreboard';
+S.exportAll = async () => {
+  const G = S.game, all = {}, map = ['# Scoreboard per competition: id = folder name   (none = the game\'s own scoreboard)', '# Ids: Sider\'s doc\\tournaments.txt. 65535 = exhibition match.'], enc = t => new TextEncoder().encode(t), used = new Set(), rep = [], mods = 'content/scoreboard-server/';
+  const server = $('#loader').value === 'server', dirs = mods, own = {};
+  const def = S.boards.find(b => b.isDefault) || (S.boards.some(b => b.comps.length) ? null : d()); map.push('game = ' + G.ver, 'default = ' + (def ? safe(def.name) : 'none'));
+  map.push('same league = on'); const skipped = S.boards.filter(b => b.pack && !fits(b)); if (def && skipped.includes(def)) throw Error(`"${def.name}" was made for ${label(packOf(def).ver)}. Convert it first: the button is at the top of its settings.`);
+  const list = S.boards.filter(b => !skipped.includes(b) && (b.pack || !b.keep || b === def || b.comps.length)); const lics = G.lics.filter(l => l === 'Pes' || $('#alllic').checked);
+  for (const b of list) { const n = safe(b.name); if (used.has(n.toLowerCase()) || n.toLowerCase() === 'none') throw Error('Two scoreboards are called "' + n + '". Give each its own name.'); used.add(n.toLowerCase()); say('Writing and checking ' + n + ' …'); await new Promise(r => setTimeout(r)); const e = await S.exportOne(b, lics); for (const f in e.out) all[dirs + n + '/' + f] = e.out[f]; if (!b.pack) all[dirs + n + '/design.json'] = enc(JSON.stringify(clone(b), null, 1)); all[dirs + n + '/preview.dds'] = dds(thumb(b)); if (b !== def && !b.comps.length) map.push('also = ' + n); rep.push(...e.rep.map(r => [n, ...r])); for (const c of b.comps) { own[c] = n; map.push(c + ' = ' + n + '    # ' + compName(c)); } }
+  if (server) { /* Scoreboard Server has no "all others" and wants every group listed */
+    const L = []; for (const [c, t] of COMPS) { const n = own[c] || def && safe(def.name); if (!n) continue; L.push(`${c}, ${n}    # ${t}`); if (GROUPS.includes(c)) for (let i = 0; i < 12; i++) L.push(`${G.ver === '2019' ? c * 200 + i : c + 1024 * (i + 1)}, ${n}`); }
+    all[dirs + 'ADD THESE LINES to map_competitions.txt'] = enc(L.join('\r\n') + '\r\n'); }
+  else { all[mods + 'map.txt'] = enc(map.join('\r\n') + '\r\n'); all['modules/scoreboard_server.lua'] = enc(window.LUA); }
+  all['HOW TO INSTALL.txt'] = enc(howto(G.ver, server)); return { all, rep, list, skipped };
+};
+const GROUPS = [2, 3, 5, 8, 9, 34, 36, 37, 38, 39, 40, 41, 44, 47, 104], compName = c => (COMPS.find(x => x[0] === c) || [0, 'Competition ' + c])[1];
+/* small uncompressed picture for Scoreboard Server's overlay */
+function dds(c) { const w = c.width, h = c.height, p = c.getContext('2d').getImageData(0, 0, w, h).data, b = new Uint8Array(128 + w * h * 4), v = new DataView(b.buffer); [[0, 0x20534444], [4, 124], [8, 0x100f], [12, h], [16, w], [20, w * 4], [76, 32], [80, 0x41], [88, 32], [92, 0xff0000], [96, 0xff00], [100, 0xff], [104, 0xff000000], [108, 0x1000]].forEach(([o, x]) => v.setUint32(o, x, true)); for (let i = 0; i < p.length; i += 4) { b[128 + i] = p[i + 2]; b[129 + i] = p[i + 1]; b[130 + i] = p[i]; b[131 + i] = p[i + 3]; } return b; }
+const howto = (v, server) => server ? [`Scoreboards for ${TARGET[v]}, made with PES Scoreboard Maker, for Zlac's Scoreboard Server`, '', '1. Close the game and Sider. Scoreboard Server (and the CommonLib it needs) must already be installed and working.', '2. Copy the folder "content" into your Sider folder.', '3. Copy the lines from "ADD THESE LINES to map_competitions.txt" into your own map_competitions.txt.', '   With several scoreboards for one competition, Scoreboard Server picks one at random.', '', 'Do not load scoreboard_server.lua at the same time.', 'Undo: remove those lines again.', '', 'NOT TRIED WITH SCOREBOARD SERVER IN THE GAME YET.'].join('\r\n') : [`Scoreboards for ${TARGET[v]}, made with PES Scoreboard Maker`, '', '1. Close the game and Sider.', '2. Copy the folders "content" and "modules" into your Sider folder.', '   Do you already have content\\scoreboard-server\\map.txt? Then keep yours, and add the lines you need from the new one.', '3. Make a copy of sider.ini, then add this line below the other lua.module lines:', '     lua.module = "scoreboard_server.lua"', '   (livecpk.enabled and lua.enabled must be 1.)', '4. Start the game through Sider and play a match.', '', 'In the game: overlay (Space), key 1 until "Scoreboard Server" shows, Page Up / Page Down to choose by hand.', 'content\\scoreboard-server\\map.txt says which competition gets which scoreboard. Folders of other scoreboard packs can be added there too.', 'Do not load Zlac\'s ScoreboardServer.lua at the same time: both replace the same files.', 'Undo: remove that line again. Nothing in the game itself is changed.', v === '2019' ? '' : 'NOT TRIED IN THE GAME YET: please report what you see.'].join('\r\n');
+function zip(all) { /* stored, no compression: the files already are compressed */
+  const T = []; for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ c >>> 1 : c >>> 1; T[n] = c >>> 0; } const parts = [], cen = []; let off = 0;
+  for (const n in all) { const b = all[n], nm = new TextEncoder().encode(n); let c = ~0; for (let i = 0; i < b.length; i++) c = T[(c ^ b[i]) & 255] ^ c >>> 8; c = ~c >>> 0; const h = (sig, x) => { const v = new DataView(new ArrayBuffer(x ? 46 : 30)); let o = 0; const w = (z, q) => { z === 4 ? v.setUint32(o, q, true) : v.setUint16(o, q, true); o += z; }; w(4, sig); if (x) w(2, 20); w(2, 20); w(2, 0x800); w(2, 0); w(2, 0); w(2, 0x5c21); w(4, c); w(4, b.length); w(4, b.length); w(2, nm.length); w(2, 0); if (x) { w(2, 0); w(2, 0); w(2, 0); w(4, 0); w(4, off); } return new Uint8Array(v.buffer); }; cen.push(h(0x02014b50, 1), nm); parts.push(h(0x04034b50), nm, b); off += 30 + nm.length + b.length; }
+  const cs = cen.reduce((a, b) => a + b.length, 0), e = new DataView(new ArrayBuffer(22)), k = Object.keys(all).length; e.setUint32(0, 0x06054b50, true); e.setUint16(8, k, true); e.setUint16(10, k, true); e.setUint32(12, cs, true); e.setUint32(16, off, true); return new Blob([...parts, ...cen, new Uint8Array(e.buffer)], { type: 'application/zip' }); }
+S.zip = zip; const download = (b, n) => { const a = el('a', { href: URL.createObjectURL(b), download: n }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5e3); };
+async function doExport(folder) { try { let dir, mapKept = false; if (folder) dir = await showDirectoryPicker({ mode: 'readwrite' }); const r = await S.exportAll(), ch = r.rep.filter(x => x[2] === 'changed').length;
+  if (dir) { if (dir.name.toLowerCase() === 'data') throw Error('That is the game\'s Data folder. Choose your Sider folder or an empty folder.'); for (const n in r.all) { const p = n.split('/'); let f = p.pop(); let h = dir; for (const x of p) h = await h.getDirectoryHandle(x, { create: true }); /* never replace a list of competitions that is already there */ if (f === 'map.txt' && await h.getFileHandle(f).then(() => true, () => false)) { f = 'map - new lines.txt'; mapKept = true; } const w = await (await h.getFileHandle(f, { create: true })).createWritable(); await w.write(r.all[n]); await w.close(); } } else download(zip(r.all), 'Scoreboards for PES ' + S.game.ver + '.zip');
+  say(`Done: ${r.list.map(b => b.name).join(', ')}. ${r.rep.length} files written, ${ch} changed, all read back correctly.` + (r.skipped.length ? ` Left out, because they are for the other game: ${r.skipped.map(b => b.name).join(', ')}.` : '') + (mapKept ? ' Your own map.txt was kept: copy what you need from "map - new lines.txt" into it.' : '') + (dir ? ' Follow HOW TO INSTALL.txt for the one line in sider.ini.' : ' Unpack the zip into your Sider folder; HOW TO INSTALL.txt explains the one line for sider.ini.')); } catch (e) { if (e.name !== 'AbortError') { say(e.message, 1); console.error(e); } } }
+
+/* ---- preview ---- */
+const badge = (() => { const c = document.createElement('canvas'); c.width = c.height = 84; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(42, 6); g.lineTo(74, 16); g.lineTo(70, 54); g.lineTo(42, 78); g.lineTo(14, 54); g.lineTo(10, 16); g.closePath(); g.fill(); g.globalCompositeOperation = 'destination-out'; g.font = '700 34px Bahnschrift,Arial'; g.textAlign = 'center'; g.fillText('C', 42, 52); return c; })();
+const pitch = (() => { const c = document.createElement('canvas'); c.width = 1920; c.height = 1080; const g = c.getContext('2d'); let s = 7; const R = () => (s = s * 16807 % 2147483647) / 2147483647; const a = g.createLinearGradient(0, 0, 0, 420); a.addColorStop(0, '#2b3038'); a.addColorStop(1, '#4b5361'); g.fillStyle = a; g.fillRect(0, 0, 1920, 420); for (let i = 0; i < 9000; i++) { const y = R() * 340, z = 3 + y / 70; g.fillStyle = ['#a43c3c', '#d8d3c6', '#2f4a7d', '#7b8494', '#c79a5b', '#33363d'][R() * 6 | 0]; g.globalAlpha = .55; g.fillRect(R() * 1920, y, z, z * 1.3); } g.globalAlpha = 1; for (let i = 0; i < 9; i++) { g.fillStyle = i % 2 ? '#3f7d3a' : '#498a42'; g.beginPath(); const f = x => 960 + (x - 960) * 2.1, x0 = i * 213.4, x1 = x0 + 213.4; g.moveTo(x0, 400); g.lineTo(x1, 400); g.lineTo(f(x1), 1080); g.lineTo(f(x0), 1080); g.fill(); } g.fillStyle = '#20304f'; g.fillRect(0, 344, 1920, 58); g.strokeStyle = '#e9f2e6'; g.lineWidth = 5; g.beginPath(); g.moveTo(0, 440); g.lineTo(1920, 440); g.moveTo(960, 440); g.lineTo(960, 1080); g.stroke(); g.beginPath(); g.ellipse(960, 800, 420, 130, 0, 0, 7); g.stroke(); return c; })();
+function state(D) { const v = S.view; return { clock: v.long ? '104:27' : '88:41', added: v.added ? 3 : 0, agg: v.agg ? [3, 2] : null, names: ['HOM', 'AWY'], score: [2, 1], cards: v.cards ? [1, 2] : [0, 0], colours: [['#d3202c', '#ffffff'], ['#1f56c4', '#f7d23c']], scoreSize: D.pack ? D.edit.size ?? (S.view1 || {}).size ?? .688 : D.keep ? .688 : D.score.size, emblem: badge, frame: S.frame }; }
+let T = null, busy = 0, again = 0, CZ = 2.1, C0 = [390, 95]; const kept = {};
+/* one screen with the design; made again only when its own settings change */
+function screen(k) { if (d().pack) return packScreen(k); const G = S.game, n = (G.screens[k] || [])[0], D = d(); if (!n) return null; const key = D.keep + JSON.stringify(D[k] || 0); if (!kept[k] || kept[k][0] !== key || kept[k][2] !== G) kept[k] = [key, SB.applyScreen(D.keep || !D[k].on ? G.raw[n] : G.grown[n], n, D), G]; return kept[k][1]; }
+S.screen = k => screen(k);
+async function draw(only) { if (busy) { again = 1; return; } busy = 1; try { const D = d(), G = S.game; if (D.pack) return await drawPack(D); if (!only) { await withLogo(D); const [f, set] = files(D, 'Pes'); T = SB.apply(f, { main: [set.main[0]], layout: set.layout, rest: [] }, D, true); S.shown = T; } const t = T[Object.keys(T)[0]], ly = T[Object.keys(T)[1]], p = SB.screenPos(ly, t).mid; paintViews(D, t, p); } catch (e) { say(e.message, 1); console.error(e); } finally { busy = 0; } if (again) { again = 0; draw(); } }
+function paintViews(D, t, p) { S.at = p;
+  const g = $('#tv').getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(pitch, 0, 0, g.canvas.width, g.canvas.height); const k = g.canvas.width / 1920; g.setTransform(k, 0, 0, k, p[0] * k, p[1] * k); const m = t.clip('game2d_score').places.find(q => q.sid === null).pos; const st = state(D); st.at = [1, 1, -m[0], -m[1]]; SB.drawScore(g, t, st);
+  g.setTransform(k, 0, 0, k, 0, 0); if (S.page === 'match') { const q = screen('plates'); if (q) SB.drawPlates(g, q, D, badge); } else if (S.page === 'pause') { const q = screen('pause'); if (q) SB.drawPause(g, q, D, badge, S.game.ext); } else { const q = screen('result'); if (q) SB.drawResult(g, q, D, badge, S.game.ext, S.page === 'full'); }
+  const h = $('#close').getContext('2d'), [x0, y0, x1, y1] = extent(D); if (!S.dragging) { CZ = Math.min(2.1, h.canvas.width / (Math.max(-x0, x1) * 2 + 20), h.canvas.height / (Math.max(-y0, y1) * 2 + 20)); C0 = [h.canvas.width / 2 / CZ, h.canvas.height / 2 / CZ - (CZ === 2.1 ? 7 : 0)]; } h.setTransform(1, 0, 0, 1, 0, 0); h.drawImage(pitch, 100, 150, 700, 700 * h.canvas.height / h.canvas.width, 0, 0, h.canvas.width, h.canvas.height); h.setTransform(CZ, 0, 0, CZ, C0[0] * CZ, C0[1] * CZ); const s2 = state(D); s2.at = [1, 1, -m[0], -m[1]]; s2.hits = S.hits = []; SB.drawScore(h, t, s2);
+  if (S.hot) { const b = S.hot; h.strokeStyle = '#fff'; h.lineWidth = 1; h.setLineDash([4, 3]); h.strokeRect(...b); h.setLineDash([]); } }
+function extent(D) { if (D.pack && S.view1 && S.view1.id === D.pack && S.view1.ext) return S.view1.ext; if (D.keep) return [-242, -62, 241, 61]; const E = ['home', 'away', 'scoreH', 'scoreA'].map(k => D.el[k]), b = D.skin && D.skin.plate /* its picture often holds a TV logo far away */ ? [Math.min(...E.map(p => p[0])) - 60, Math.min(...E.map(p => p[1])) - 24, Math.max(...E.map(p => p[0])) + 60, Math.max(...E.map(p => p[1])) + 24] : SB.plateBox(D), o = b.slice(); for (const [k, s] of [['clock', D.clock], ['added', D.added]]) { const [x, y] = D.el[k], w = (s.w || 110) / 2, h = (s.h || 36) / 2; o[0] = Math.min(o[0], x - w); o[1] = Math.min(o[1], y - h); o[2] = Math.max(o[2], x + w); o[3] = Math.max(o[3], y + h); } return o; }
+S.draw = draw; S.play = () => { let f = 1; const D = d(); if (D.pack && !(S.view1 && S.view1.t)) return; const w = SB.BIG((D.pack ? S.view1.t : T[Object.keys(T)[0]]).clip('game2d_score')), last = SB.rest(w), step = () => { S.frame = f; S.playing = true; draw(1); f += 1; if (f <= last) requestAnimationFrame(step); else { S.frame = undefined; S.playing = false; draw(1); } }; step(); };
+
+/* ---- changing things ---- */
+let saveT; function touched(skipBuild) { for (const b of S.boards) if (!b.keep) SB.fill(b); clearTimeout(saveT); saveT = setTimeout(() => { store() }, 300); draw(); if (!skipBuild) build(); }
+let lastMark = ''; function mark(tag) { if (tag && tag === lastMark) return; lastMark = tag || ''; S.undo.push(JSON.stringify([S.boards.map(clone), S.cur])); if (S.undo.length > 60) S.undo.shift(); S.redo = []; }
+S.back = (a, b) => { if (!a.length) return; b.push(JSON.stringify([S.boards.map(clone), S.cur])); [S.boards, S.cur] = JSON.parse(a.pop()); lastMark = ''; touched(); };
+const get = p => p.split('.').reduce((o, k) => o[k], d()), put = (p, v) => { const k = p.split('.'), l = k.pop(); k.reduce((o, q) => o[q], d())[l] = v; if (/^(plates|pause|result)$/.test(k[0]) && !/^(on|auto|w|h|dx|dy)$/.test(l) && d()[k[0]].auto !== false) { d()[k[0]].auto = false; setTimeout(build); } };
+const F = { color: (l, p) => row(l, el('input', { type: 'color', value: get(p), oninput: e => { mark(p); put(p, e.target.value); touched(1); } })),
+  range: (l, p, a, b, s = 1, f = v => v) => { const o = el('output', {}, String(f(get(p)))); return row(l, el('input', { type: 'range', min: a, max: b, step: s, value: get(p), oninput: e => { mark(p); put(p, +e.target.value); o.textContent = f(+e.target.value); touched(1); } }), o); },
+  pick: (l, p, o, re) => row(l, el('select', { onchange: e => { mark(); put(p, e.target.value); touched(!re); } }, ...o.map(([v, t]) => el('option', { value: v, selected: get(p) === v }, t)))),
+  check: (l, p) => row(l, el('input', { type: 'checkbox', checked: !!get(p), onchange: e => { mark(); put(p, e.target.checked); touched(); } })) };
+const row = (l, ...k) => el('label', { className: 'row' }, el('span', {}, l), ...k), group = (t, ...k) => el('details', { open: S.openG ? S.openG[t] : true, ontoggle: e => (S.openG = S.openG || {}, S.openG[t] = e.target.open) }, el('summary', {}, t), ...k.filter(Boolean));
+const SH = [['round', 'Rounded corners'], ['square', 'Square'], ['pill', 'Pill'], ['slant', 'Slanted'], ['cut', 'Cut corners']], pct = v => Math.round(v * 100) + '%';
+const look = (p) => [F.color('Colour', p + '.color'), F.color('Fades to', p + '.color2'), F.pick('Shape', p + '.shape', SH, 1), ['round', 'cut'].includes(get(p + '.shape')) && F.range('Corner', p + '.radius', 0, p === 'plate' ? 25 : 16), F.range('See-through', p + '.alpha', .2, 1, .05, v => pct(1 - v)), F.range('Outline', p + '.edgeW', 0, 5), get(p + '.edgeW') > 0 && F.color('Outline colour', p + '.edge')].filter(Boolean);
+const ARR = { above: { el: { clock: [0, -42.5], added: [0, 41.5] }, plate: { x0: -242, x1: 241 }, wide: 1 }, left: { el: { clock: [-304, 0], added: [-304, 37] }, plate: { x0: -242, x1: 241 }, wide: 1, pos: { x: 95, y: -18 } }, compact: { el: { home: [-106, 0], away: [106, 0], scoreH: [-24, 0], scoreA: [24, 0], clock: [-229, 0], added: [-229, 37] }, plate: { x0: -172, x1: 172 }, pos: { x: 18, y: -18 }, emblem: { show: false } } };
+function arrange(k) { mark(); const a = ARR[k], D = d(); if (a.wide) Object.assign(D.el, { home: [-156, D.el.home[1]], away: [156, D.el.away[1]], ...(D.emblem.show ? { scoreH: [-52.5, 0], scoreA: [52.5, 0] } : { scoreH: [-27, 0], scoreA: [27, 0] }) }); Object.assign(D.el, JSON.parse(JSON.stringify(a.el))); Object.assign(D.plate, a.plate); D.pos = { ...(a.pos || { x: 0, y: 0 }) }; if (a.emblem) Object.assign(D.emblem, a.emblem); touched(); }
+function build() {
+  const L = $('#boards'); L.replaceChildren(...S.boards.map((b, i) => el('button', { className: 'board' + (i === S.cur ? ' on' : ''), onclick: () => { S.cur = i; S.hot = null; touched(); } }, thumb(b), el('b', {}, b.name), el('small', {}, b.pack && S.game && !fits(b) ? 'For ' + label((packOf(b) || {}).ver) : b.isDefault ? 'Every other match' : b.comps.length ? b.comps.length + (b.comps.length > 1 ? ' competitions' : ' competition') : 'By hand only'))));
+  if (!S.game) return; setTimeout(fillThumbs, 50); const D = d(), C = $('#controls'), top = C.scrollTop;
+  const head = [row('Name', el('input', { value: D.name, maxLength: 40, oninput: e => { mark('name'); D.name = e.target.value; touched(1); const n = $('#boards .on b'); if (n) n.textContent = D.name; } }))];
+  const used = group('Used in', row('Every match not listed elsewhere', el('input', { type: 'checkbox', checked: D.isDefault, onchange: e => { mark(); for (const b of S.boards) b.isDefault = false; D.isDefault = e.target.checked; touched(); } })), el('div', { className: 'chips' }, ...D.comps.map(c => el('button', { title: 'Remove', onclick: () => { mark(); D.comps = D.comps.filter(x => x !== c); touched(); } }, (COMPS.find(x => x[0] === c) || [0, 'Competition ' + c])[1] + ' ×'))), row('Add competition', el('select', { onchange: e => { const c = +e.target.value; mark(); for (const b of S.boards) b.comps = b.comps.filter(x => x !== c); D.comps.push(c); touched(); } }, el('option', {}, 'Choose…'), ...COMPS.filter(c => !D.comps.includes(c[0])).map(c => el('option', { value: c[0] }, c[1])))));
+  if (D.pack) { C.replaceChildren(...head, used, ...packControls(D)); C.scrollTop = top; return; }
+  if (D.keep) { C.replaceChildren(...head, used, el('p', { className: 'note' }, 'This is the game\'s own scoreboard. Only its place on the screen can change.'), group('Place on screen', F.range('Left / right', 'pos.x', -75, 1350), F.range('Up / down', 'pos.y', -28, 930))); return; }
+  C.replaceChildren(...[...head, used, D.from ? el('p', { className: 'note' }, `Made from "${D.from.name}" (${label(D.from.ver)}). Taken over: bar, clock, digits, places, team colours, text colours. Goals, line-ups, name plates, pause and half time screens are the opened game\'s own, in this scoreboard\'s colours.`) : '',
+    group('Arrangement', el('div', { className: 'btns' }, ...[['above', 'Clock on top'], ['left', 'Clock at the left'], ['compact', 'Compact']].map(([k, t]) => el('button', { onclick: () => arrange(k) }, t))), F.range('Left / right', 'pos.x', -75, 1350), F.range('Up / down', 'pos.y', -28, 930), el('div', { className: 'btns' }, el('button', { onclick: () => { mark(); const b = extent(D), m = [S.at[0] - D.pos.x, S.at[1] - D.pos.y], fitIn = (lo, hi, at, size, edge) => at + lo < edge ? edge - lo : at + hi > size - edge ? size - edge - hi : at; D.pos = { x: Math.round(fitIn(b[0], b[2], S.at[0], 1920, 40) - m[0]), y: Math.round(fitIn(b[1], b[3], S.at[1], 1080, 30) - m[1]) }; touched(); } }, 'Bring fully on screen'))),
+    D.skin && D.skin.plate ? group('Main bar', el('p', { className: 'note' }, 'The bar is a picture from the opened scoreboard. The colour below is used for the other screens.'), F.color('Colour', 'plate.color'), F.range('Left / right', 'skin.plate.x', -900, 900), F.range('Up / down', 'skin.plate.y', -600, 600), el('div', { className: 'btns' }, el('button', { onclick: () => { mark(); delete D.skin.plate; touched(); } }, 'Use a drawn bar instead'))) : group('Main bar', ...look('plate'), F.range('Left end', 'plate.x0', -700, -60), F.range('Right end', 'plate.x1', 60, 700), F.range('Top', 'plate.y0', -120, -10), F.range('Bottom', 'plate.y1', 10, 120), F.range('Stripe', 'plate.accentW', 0, 12), D.plate.accentW > 0 && F.color('Stripe colour', 'plate.accent'), F.pick('Stripe at', 'plate.accentAt', [['top', 'Top'], ['bottom', 'Bottom'], ['left', 'Left']])),
+    group('Names and score', F.color('Names', 'names.color'), F.color('Score', 'score.color'), F.range('Score size', 'score.size', .45, .95, .01, v => Math.round(v / .688 * 100) + '%'), F.pick('Score box', 'score.box', [['none', 'None'], ['one', 'One box'], ['two', 'A box each']], 1), D.score.box !== 'none' && F.color('Box colour', 'score.boxColor'), D.score.box !== 'none' && F.range('Box margin', 'score.boxGap', 0, 10), el('p', { className: 'note' }, 'Names and score use the game\'s own font.')),
+    D.skin && D.skin.clock ? group('Clock', el('p', { className: 'note' }, 'The boxes and digits are pictures from the opened scoreboard.'), F.color('Box colour elsewhere', 'clock.color'), F.color('Digits elsewhere', 'clock.text'), el('div', { className: 'btns' }, el('button', { onclick: () => { mark(); delete D.skin.at; delete D.skin.clock; delete D.skin.added; delete D.skin.digits; touched(); } }, 'Use a drawn clock instead'))) : group('Clock', ...look('clock'), F.color('Digits', 'clock.text'), F.pick('Font', 'clock.font', FONTS.map(f => [f, f])), F.pick('Weight', 'clock.weight', [[400, 'Normal'], [600, 'Semi-bold'], [700, 'Bold']]), F.range('Digit size', 'clock.size', 16, 32), F.range('Box width', 'clock.w', 80, 260), F.range('Box height', 'clock.h', 24, 60)),
+    !(D.skin && D.skin.added) && group('Added time', S.game.ver === '2021' ? el('p', { className: 'note' }, 'In PES 2021 this box shares the clock\'s picture, so it looks like the clock.') : null, ...look('added'), F.color('Text', 'added.text'), S.game.ver !== '2021' && F.range('Box width', 'added.w', 60, 260), S.game.ver !== '2021' && F.range('Box height', 'added.h', 24, 60)),
+    group('Team colours', F.pick('Shown as', 'team.mode', [...(D.skin && D.skin.team ? [['skin', 'As in the opened scoreboard']] : []), ['lines', 'Lines beside the score'], ['blocks', 'Blocks at the outside'], ['under', 'Bars under the names'], ['none', 'Not shown']], 1), !['none', 'skin'].includes(D.team.mode) && F.range('Thickness', 'team.size', 2, 14)),
+    group('Emblem and logo', F.check('Competition emblem', 'emblem.show'), D.emblem.show && F.range('Emblem size', 'emblem.size', 20, 42), el('p', { className: 'note' }, 'Many emblems are white, so keep a dark colour behind them.'), row('Own logo', el('input', { type: 'file', accept: 'image/*', onchange: async e => { const f = e.target.files[0]; if (!f) return; mark(); const i = await createImageBitmap(f), k = Math.min(1, 256 / Math.max(i.width, i.height)), c = el('canvas', { width: i.width * k, height: i.height * k }); c.getContext('2d').drawImage(i, 0, 0, c.width, c.height); D.logo = { src: c.toDataURL(), size: 34, x: D.emblem.show ? -110 : 0, y: 0 }; touched(); } })), D.logo.src && F.range('Logo size', 'logo.size', 10, 160), D.logo.src && el('div', { className: 'btns' }, el('button', { onclick: () => { mark(); D.logo.src = ''; touched(); } }, 'Remove logo'))),
+    ...screens(),
+    group('Other match graphics', F.check('Use these colours for goals, line-ups, cards and stats too', 'rest'))].filter(Boolean));
+  C.scrollTop = top;
+}
+const tone = (t, p, text) => [el('b', { className: 'sub' }, t), F.color('Colour', p + '.color'), ...text.map(([l, k]) => F.color(l, p + '.' + k))];
+function screens() {
+  const D = d(), have = S.game.screens, follow = (k, view, t) => [el('button', { onclick: () => show(view) }, t), F.check('Change this screen', k + '.on'), D[k].on && F.check('Follow the scoreboard\'s colours', k + '.auto')], part = (k, title, view, t, ...more) => have[k] && group(title, ...follow(k, view, t), ...(D[k].on ? more : []));
+  return [part('plates', 'Name plates and radar', 'match', 'Show the match', ...look('plates'), F.range('Length', 'plates.w', 330, 560), F.range('Height', 'plates.h', 26, 64), F.range('Side stripe', 'plates.accentW', 0, 14), D.plates.accentW > 0 && F.color('Stripe colour', 'plates.accent'), F.color('Name', 'plates.text'), F.color('Number', 'plates.number'), F.range('Towards middle', 'plates.dx', -60, 250), F.range('Up / down', 'plates.dy', -300, 60), el('b', { className: 'sub' }, 'Radar'), F.color('Pitch', 'plates.radar.color'), F.color('Lines', 'plates.radar.line'), F.range('Strength', 'plates.radar.alpha', .1, 1, .05, pct)),
+    part('pause', 'Pause screen', 'pause', 'Show the pause screen', ...tone('Score at the top', 'pause.head', [['Text', 'text']]), ...tone('Title bar', 'pause.list', [['Text', 'text']]), ...tone('Statistics', 'pause.page', [['Text', 'text'], ['Numbers', 'value']]), el('b', { className: 'sub' }, 'Buttons'), ...look('pause.btn'), F.color('Text and icon', 'pause.btn.text'), el('b', { className: 'sub' }, 'Chosen button'), ...look('pause.sel'), F.color('Text and icon', 'pause.sel.text')),
+    part('result', 'Half and full time screen', 'half', 'Show the half time screen', ...look('result'), F.range('Stripe', 'result.accentW', 0, 14), D.result.accentW > 0 && F.color('Stripe colour', 'result.accent'), D.result.accentW > 0 && F.pick('Stripe at', 'result.accentAt', [['top', 'Top'], ['bottom', 'Bottom'], ['left', 'Left']]), ...tone('Title bar', 'result.head', [['Text', 'text']]), F.color('Row stripes', 'result.row.color'), F.color('Text', 'result.text'), F.color('Numbers', 'result.value'), F.color('Big score', 'result.score'))].filter(Boolean);
+}
+function show(v) { S.page = v; for (const b of document.querySelectorAll('#pages button')) b.classList.toggle('on', b.dataset.v === v); draw(1); } S.show = show; S.page = 'match';
+function thumb(b) { if (b.pack) return packThumb(b); const c = el('canvas', { width: 200, height: 52 }), g = c.getContext('2d'); if (b.keep) b = PRESETS.make({ plate: { shape: 'pill' } }); { const e = extent(b), k = Math.min(.3, 190 / (Math.max(-e[0], e[2]) * 2), 50 / (Math.max(-e[1], e[3]) * 2)); g.setTransform(k, 0, 0, k, k < .29 ? 100 : 112, 27); } SB.drawPlate(g, { ...b, logo: null, score: { ...b.score, box: 'none' } }); const q = b.el.clock, cw = (b.clock.w || 110) / 2, ch = (b.clock.h || 36) / 2; SB.boxOf(g, b, 'clock', [q[0] - cw, q[1] - ch, q[0] + cw, q[1] + ch]); if (b.score.box !== 'none') { g.fillStyle = b.score.boxColor; const x = Math.min(b.el.scoreH[0], b.el.scoreA[0]) - 25; g.fillRect(x, b.plate.y0, b.el.scoreA[0] + 25 - x, b.plate.y1 - b.plate.y0); } g.textAlign = 'center'; g.font = '30px Bahnschrift,Arial'; g.fillStyle = b.names.color; g.fillText('HOM', b.el.home[0], b.el.home[1] + 11); g.fillText('AWY', b.el.away[0], b.el.away[1] + 11); g.fillStyle = b.score.color; g.fillText('2', b.el.scoreH[0], 11); g.fillText('1', b.el.scoreA[0], 11); g.fillStyle = b.clock.text; g.font = '26px ' + b.clock.font; g.fillText('88:41', q[0], q[1] + 9); return c; }
+
+/* ---- dragging ---- */
+const KEY = { teamName_home: 'home', teamName_away: 'away', teamScore_home: 'scoreH', teamScore_away: 'scoreA', clock: 'clock', losstime: 'added', emblem: 'emblem' };
+function hit(x, y) { const D = d(), H = [...(S.hits || [])].reverse(); if (!D.pack && D.logo.src) { const l = D.logo, s = l.size / 2; if (Math.abs(x - l.x) < s && Math.abs(y - l.y) < s) return ['logo', [l.x - s, l.y - s, 2 * s, 2 * s]]; } for (const [n, b] of H) { if (!KEY[n]) continue; const B = n === 'losstime' ? [b[0] - 30, b[1], b[2] + 30, b[3]] : b; if (x >= B[0] && x <= B[2] && y >= B[1] && y <= B[3]) return [KEY[n], [B[0], B[1], B[2] - B[0], B[3] - B[1]]]; } }
+function wire() {
+  const cl = $('#close'), tv = $('#tv'); let dr = null; const at = e => { const r = cl.getBoundingClientRect(); return [(e.clientX - r.left) * cl.width / r.width / CZ - C0[0], (e.clientY - r.top) * cl.height / r.height / CZ - C0[1]]; };
+  cl.onpointerdown = e => { if (d().keep && !movable()) return; const p = at(e), h = hit(...p); if (!h) return; mark(); S.dragging = true; cl.setPointerCapture(e.pointerId); const D = d(); dr = { k: h[0], p, o: h[0] === 'logo' ? [D.logo.x, D.logo.y] : D.pack ? [...D.edit.move[h[0]]] : [...D.el[h[0]]], b: h[1] }; };
+  cl.onpointermove = e => { const p = at(e); if (!dr) { const h = d().keep && !movable() ? null : hit(...p), was = S.hot; S.hot = h ? h[1] : null; cl.style.cursor = h ? 'move' : 'default'; if (String(was) !== String(S.hot)) draw(1); return; } if (d().pack) { d().edit.move[dr.k] = [Math.round(dr.o[0] + p[0] - dr.p[0]), Math.round(dr.o[1] + p[1] - dr.p[1])]; S.hot = null; touched(1); return; } let x = Math.round(dr.o[0] + p[0] - dr.p[0]), y = Math.round(dr.o[1] + p[1] - dr.p[1]); if (Math.abs(y) < 3 && dr.k !== 'clock' && dr.k !== 'added') y = 0; const D = d(); if (dr.k === 'logo') { D.logo.x = Math.max(-690, Math.min(690, x)); D.logo.y = Math.max(-115, Math.min(115, y)); } else D.el[dr.k] = [Math.max(-690, Math.min(690, x)), Math.max(-150, Math.min(150, y))]; S.hot = null; touched(1); };
+  cl.onpointerup = cl.onpointercancel = () => { if (dr) { S.dragging = false; draw(1); if (d().pack) build(); } dr = null; };
+  let td = null; tv.onpointerdown = e => { if (S.page !== 'match') return; mark(); tv.setPointerCapture(e.pointerId); td = [e.clientX, e.clientY, d().pos.x, d().pos.y]; }; tv.onpointermove = e => { if (!td) return; const k = 1920 / tv.getBoundingClientRect().width; d().pos = { x: Math.max(-75, Math.min(1350, Math.round(td[2] + (e.clientX - td[0]) * k))), y: Math.max(-28, Math.min(930, Math.round(td[3] + (e.clientY - td[1]) * k))) }; touched(1); }; tv.onpointerup = tv.onpointercancel = () => { if (td) build(); td = null; };
+  $('#file').onchange = e => pick(e.target.files[0]); $('#other').onclick = () => $('#file').click(); addEventListener('dragover', e => e.preventDefault()); addEventListener('drop', e => { e.preventDefault(); dropped(e.dataTransfer); });
+  for (const k of ['added', 'cards', 'agg', 'long']) { const b = $('#v-' + k); b.checked = S.view[k]; b.onchange = () => { S.view[k] = b.checked; const o = { added: 'agg', agg: 'added' }[k]; if (o && b.checked) S.view[o] = $('#v-' + o).checked = false; draw(1); }; } $('#play').onclick = S.play; for (const b of document.querySelectorAll('#pages button')) b.onclick = () => show(b.dataset.v);
+  const add = $('#add'); add.append(...PRESETS.list.map((p, i) => el('option', { value: i }, 'Sample: ' + p.name)), el('option', { value: 'keep' }, 'The game\'s own')); add.onchange = () => { mark(); const v = add.value; add.value = ''; let n = v === 'copy' ? copyOf(d()) : v === 'keep' ? PRESETS.make({ name: 'Original', keep: true }) : PRESETS.make(PRESETS.list[v]); n.comps = []; n.isDefault = false; const b = n.name.replace(/ \d+$/, ''); for (let i = 2; S.boards.some(x => x.name === n.name); i++) n.name = b + ' ' + i; S.boards.push(n); S.cur = S.boards.length - 1; touched(); };
+  $('#del').onclick = () => { if (S.boards.length < 2) return say('Keep at least one scoreboard.', 1); mark(); S.boards.splice(S.cur, 1); S.cur = Math.max(0, S.cur - 1); touched(); say('Removed. Undo brings it back.'); };
+  $('#undo').onclick = () => S.back(S.undo, S.redo); $('#redo').onclick = () => S.back(S.redo, S.undo); addEventListener('keydown', e => { if (!(e.ctrlKey || e.metaKey) || /^(text|)$/.test(e.target.type || 'x')) return; if (e.key === 'z') { e.preventDefault(); $('#undo').click(); } if (e.key === 'y') { e.preventDefault(); $('#redo').click(); } });
+  $('#save').onclick = () => download(savedFile(), 'My scoreboards.json'); packWire(); $('#loadf').onchange = async e => { try { const j = JSON.parse(await e.target.files[0].text()), b = (j.boards || [j]).filter(x => x && x.plate && x.el && (!x.pack || j.packs && j.packs[x.pack])); if (j.packs) loadPacks(j.packs); if (!b.length) throw 0; mark(); S.boards.push(...b.map(x => PRESETS.make(x))); S.cur = S.boards.length - 1; touched(); say('Loaded ' + b.length + (b.length > 1 ? ' scoreboards.' : ' scoreboard.')); } catch (x) { say('This is not a file saved by the Scoreboard Maker.', 1); } e.target.value = ''; }; $('#load').onclick = () => $('#loadf').click();
+  $('#zip').onclick = () => doExport(); const fo = $('#folder'); if (window.showDirectoryPicker) fo.onclick = () => doExport(1); else fo.hidden = true;
+}
+/* ---- scoreboards that already exist ---- */
+S.packs = new Map(); const packOf = b => S.packs.get(b.pack), label = v => v ? 'PES ' + v : 'an older game', fits = b => { const p = packOf(b); return !p || p.ver === null || !S.game || p.ver === S.game.ver; }, movable = () => d().pack && S.view1 && S.view1.id === d().pack && !!S.view1.t, uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8), short = n => n.split('/').pop();
+const FILE = { 'game2dPes.bin': 'Match: scoreboard, goals, cards, substitutions', 'game2dPes2.bin': 'Match (second copy)', 'game2dPesEnter.bin': 'Entrance and line-ups', 'licenceTexturePes.bin': 'Shared pictures', 'game2dPesPk.bin': 'Penalty shoot-out', 'resultTeamRecordPes.bin': 'Half and full time', 'game2d.bin': 'Name plates and radar', 'pauseMenu.bin': 'Pause screen', 'game2dPesCompeWinner.bin': 'Trophy' };
+let dbp; function idb() { return dbp = dbp || new Promise((ok, no) => { const r = indexedDB.open('sbm', 1); r.onupgradeneeded = () => { r.result.createObjectStore('state'); r.result.createObjectStore('packs', { keyPath: 'id' }); }; r.onerror = () => no(r.error); r.onsuccess = () => { const D = r.result, run = (s, m, f) => new Promise((y, n) => { const t = D.transaction(s, m), q = f(t.objectStore(s)); t.oncomplete = () => y(q && q.result); t.onerror = t.onabort = () => n(t.error); }); ok({ all: s => run(s, 'readonly', o => o.getAll()), get: (s, k) => run(s, 'readonly', o => o.get(k)), del: (s, k) => run(s, 'readwrite', o => o.delete(k)), put: (s, v, k) => run(s, 'readwrite', o => k ? o.put(v, k) : o.put(v)) }); }; }); }
+const plainPack = p => ({ id: p.id, ver: p.ver, name: p.name, files: p.files, pics: p.pics });
+async function keepPack(p) { try { await (await idb()).put('packs', plainPack(p)); } catch (e) { S.noStore = true; say('Opened, but this browser cannot remember it. Use "Save designs" before closing the page.', 1); } }
+function store() { const j = { boards: S.boards.map(clone), cur: S.cur }; idb().then(db => db.put('state', j, 'state')).catch(() => { try { localStorage.sbm = JSON.stringify({ ...j, boards: j.boards.filter(b => !b.pack) }); } catch (e) { } }); }
+const to64 = b => { let s = ''; for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode(...b.subarray(i, i + 32768)); return btoa(s); }, from64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+function savedFile() { const ids = [...new Set(S.boards.map(b => b.pack).filter(Boolean))], out = ['{"tool":"PES Scoreboard Maker","boards":', JSON.stringify(S.boards.map(clone), null, 1), ',"packs":{']; ids.forEach((id, i) => { const p = packOf({ pack: id }); out.push((i ? ',' : '') + JSON.stringify(id) + ':{"ver":' + JSON.stringify(p.ver) + ',"name":' + JSON.stringify(p.name) + ',"pics":' + JSON.stringify(p.pics) + ',"files":{'); Object.keys(p.files).forEach((n, k) => out.push((k ? ',' : '') + JSON.stringify(n) + ':"', to64(p.files[n]), '"')); out.push('}}'); }); out.push('}}'); return new Blob(out, { type: 'application/json' }); }
+S.savedFile = savedFile;
+function loadPacks(P0) { for (const id in P0) { if (S.packs.has(id)) { Object.assign(S.packs.get(id).pics, P0[id].pics); keepPack(S.packs.get(id)); continue; } const q = P0[id], p = { id, ver: q.ver, name: q.name, pics: q.pics || {}, files: {} }; for (const n in q.files) p.files[n] = from64(q.files[n]); S.packs.set(id, p); keepPack(p); } }
+function copyOf(b) { return clone(b); }
+const free = n => { const b = n; for (let i = 2; S.boards.some(x => safe(x.name).toLowerCase() === safe(n).toLowerCase()); i++) n = b + ' ' + i; return n; };
+
+/* list: [{path, read}] */
+S.addScoreboards = async (list, fallback) => {
+  const groups = PK.group(list); if (!groups.length) throw Error('No scoreboard found there. Choose the folder that holds "common" (with files such as game2dPes.bin).'); if (groups.length > 60) throw Error(`There are ${groups.length} scoreboards in there. Choose a smaller folder.`);
+  mark(); const notes = []; let n = 0;
+  for (const g of groups) { const name = free(safe(PK.title(g, fallback || 'Scoreboard')).slice(0, 34)); say(`Reading ${name} …`); await new Promise(r => setTimeout(r));
+    if (g.design) try { const j = JSON.parse(new TextDecoder().decode(await g.design.read())); if (j && j.plate && j.el) { S.boards.push(PRESETS.make({ ...j, name, comps: [], isDefault: false })); n++; notes.push(name + ' was made with this tool, so its design was opened: everything can be changed.'); continue; } } catch (e) { }
+    const p = { id: uid(), name, ver: null, files: {}, pics: {} }; let bad = 0; for (const f in g.files) { const b = p.files[f] = await g.files[f].read(); if (KNOWN(f)) try { new PES.Txp(await PES.unpack(b)); } catch (e) { bad++; } }
+    const m = Object.keys(p.files).find(f => PK.isMain(f)); if (m) try { p.ver = PK.version(new PES.Txp(await PES.unpack(p.files[m]))); } catch (e) { }
+    let hurt = 0; if (p.ver) { const t = new PES.Txp(await PES.unpack(p.files[m])); for (const s of t.swf) try { hurt += t.clip(s.name).places.filter(x => x.damaged).length; } catch (e) { hurt++; } } if (hurt) { p.hurt = hurt; notes.push(`${name}: ${hurt} setting(s) in its match file were damaged by an earlier hand edit. The tool leaves them as they are.`); }
+    S.packs.set(p.id, p); await keepPack(p); S.boards.push(PRESETS.make({ name, keep: true, pack: p.id, edit: PK.newEdit() })); n++; if (bad) notes.push(`${name}: ${bad} file(s) could not be read; they are kept as they are.`);
+    if (m && !p.ver) notes.push(name + ' was built for an older game: only its pictures can be edited.'); }
+  S.cur = S.boards.length - 1; S.hot = null; touched(); const b = d(); say(`Opened ${n === 1 ? b.name : n + ' scoreboards'}.` + (b.pack && packOf(b).ver ? ` Made for ${label(packOf(b).ver)}.` : '') + ' ' + notes.slice(0, 3).join(' ')); return n;
+};
+const KNOWN = f => PK.KNOWN.test(short(f)) && !/Layout\.bin$/.test(f), fileItem = (f, path) => ({ path, read: async () => new Uint8Array(await f.arrayBuffer()) });
+S.addFile = async f => { if (/\.zip$/i.test(f.name)) return S.addScoreboards(await PK.unzip(new Uint8Array(await f.arrayBuffer())), f.name);
+  if (/\.cpk$/i.test(f.name)) { const c = await PES.cpkOpen(src(f)), l = [...c.files.keys()].filter(n => KNOWN(n) || /licence\/game2d\w+Layout\.bin$|WEPESwipe\w*\.usm$/.test(n)); if (c.files.size > 5000) throw Error('That is a file of the game itself. Use "Open game file" for it.'); return S.addScoreboards(l.map(n => ({ path: n, read: () => c.get(n) })), f.name); }
+  throw Error('Choose a folder, a .zip or a .cpk. Unpack .rar and .7z files first.'); };
+const guard = f => async (...a) => { try { return await f(...a); } catch (e) { say(e.message, 1); console.error(e); } };
+const dropped = guard(async dt => { const ent = [...dt.items].map(i => i.webkitGetAsEntry && i.webkitGetAsEntry()).filter(Boolean), one = dt.files[0]; if (one && ent[0] && ent[0].isFile && (/^dt11/i.test(one.name) || !S.game)) return pick(one); if (!S.game) throw Error('Open dt11_x64.cpk of your game first.');
+  if (ent.length === 1 && ent[0].isFile && /\.(zip|cpk|rar|7z)$/i.test(one.name)) return S.addFile(one); const list = [], walk = async e => { if (e.isFile) { const f = await new Promise((y, n) => e.file(y, n)); list.push(fileItem(f, e.fullPath.slice(1))); } else { const r = e.createReader(); for (;;) { const k = await new Promise((y, n) => r.readEntries(y, n)); if (!k.length) break; for (const x of k) await walk(x); } } }; for (const e of ent) await walk(e); await S.addScoreboards(list, 'Scoreboard'); });
+
+/* one file of an opened scoreboard, unpacked; the game's own where the scoreboard has none */
+async function rawOf(p, n) { p.raw = p.raw || {}; if (p.raw[n]) return p.raw[n]; if (p.files[n]) return p.raw[n] = await PES.unpack(p.files[n]); return S.game && S.game.names.includes(n) && p.ver === S.game.ver ? S.game.load(n) : null; }
+async function baseOf(p, n) { p.base = p.base || {}; const raw = await rawOf(p, n); if (!raw) return null; if (!p.base[n] || p.base[n].from !== raw) { p.base[n] = new PES.Txp(raw); p.base[n].from = raw; } return p.base[n]; }
+const picsOf = async D => { const o = {}, p = packOf(D); for (const v of Object.values(D.edit.pics)) if (v.id && p.pics[v.id]) o[v.id] = await picture(p.pics[v.id]); return o; };
+const edited = async (D, n) => { const p = packOf(D), b = await baseOf(p, n); return b && PK.editFile(b.from, n, D, await picsOf(D), b); };
+const MAIN = SB.DIR + 'game2dPes.bin', LAY = SB.DIR + 'game2dPesLayout.bin', SCREENS = { plates: 'common/menu/general/game2d.bin', pause: 'common/menu/general/pauseMenu.bin', result: SB.DIR + 'resultTeamRecordPes.bin' };
+async function packView(D) { const p = packOf(D), key = JSON.stringify([D.pack, D.edit, D.pos, S.game && S.game.ver]); if (D === d() && S.view1 && S.view1.key === key) return S.view1;
+  const v = { key, id: D.pack, ver: p.ver, t: null }; if (p.ver) { v.t = await edited(D, MAIN); const l = await edited(D, LAY).catch(() => null); v.mid = PK.middle(v.t, l, p.ver); if (!l) v.mid = [v.mid[0] + D.pos.x, v.mid[1] + D.pos.y];
+    v.size = PK.scoreSize(v.t); v.col = PK.colours(v.t); /* zoom to names, score and clock; the bar's picture often holds a TV logo far away */ const m = v.t.clip('game2d_score').places.find(q => q.sid === null).pos, st = { ...state(D), hits: [], frame: undefined, at: [1, 1, -m[0], -m[1]], scoreSize: v.size || .688 }; SB.drawScore(el('canvas', { width: 1, height: 1 }).getContext('2d'), v.t, st); const all = st.hits.map(h => h[1]).filter(b => b.every(isFinite) && Math.abs(b[0]) < 900 && Math.abs(b[1]) < 500); v.ext = all.length ? [Math.min(...all.map(b => b[0])) - 45, Math.min(...all.map(b => b[1])) - 14, Math.max(...all.map(b => b[2])) + 45, Math.max(...all.map(b => b[3])) + 14] : [-242, -62, 241, 61]; }
+  v.scr = {}; for (const k in SCREENS) v.scr[k] = await edited(D, SCREENS[k]); return v; }
+const packScreen = k => S.view1 && S.view1.scr[k];
+async function drawPack(D) { const v = await packView(D); if (D !== d()) { again = 1; return; } S.view1 = v; if (v.t) { paintViews(D, v.t, v.mid); const c = thumbOf(D); if (!S.playing && !S.dragging) smallPicture(c, D, v); const on = document.querySelector('#boards .on canvas'); if (on && on.width === c.width) { on.getContext('2d').clearRect(0, 0, 200, 52); on.getContext('2d').drawImage(c, 0, 0); } return; }
+  S.hits = []; for (const id of ['#tv', '#close']) { const c = $(id), g = c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(pitch, 0, 0, c.width, c.height); g.fillStyle = 'rgba(10,14,20,.6)'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = '#fff'; g.font = '30px "Segoe UI",sans-serif'; g.textAlign = 'center'; g.fillText('Built for an older game: no preview.', c.width / 2, c.height / 2 - 12); g.fillText('Its pictures can be edited on the right.', c.width / 2, c.height / 2 + 30); } }
+const thumbs = new Map(), thumbOf = b => { if (!thumbs.has(b.pack)) thumbs.set(b.pack, el('canvas', { width: 200, height: 52 })); return thumbs.get(b.pack); };
+function smallPicture(c, D, v) { const g = c.getContext('2d'), e = v.ext, k = Math.min(.6, 192 / (e[2] - e[0]), 50 / (e[3] - e[1])), m = v.t.clip('game2d_score').places.find(q => q.sid === null).pos, st = state(D); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 200, 52); g.setTransform(k, 0, 0, k, 100 - k * (e[0] + e[2]) / 2, 26 - k * (e[1] + e[3]) / 2); st.at = [1, 1, -m[0], -m[1]]; st.frame = undefined; SB.drawScore(g, v.t, st); }
+/* small pictures of the scoreboards that were not opened on screen yet, one after the other */
+let filling = false; const painted = new Set(); async function fillThumbs() { if (filling || !S.game) return; filling = true; try { for (const b of [...S.boards]) { if (!b.pack || painted.has(b.pack) || !packOf(b)) continue; painted.add(b.pack); if (!packOf(b).ver) continue; await new Promise(r => setTimeout(r, 30)); try { smallPicture(thumbOf(b), b, await packView(b)); } catch (e) { continue; } const i = S.boards.indexOf(b), c = document.querySelectorAll('#boards .board')[i]; if (c) c.querySelector('canvas').replaceWith(packThumb(b)); } } finally { filling = false; } }
+function packThumb(b) { const c = el('canvas', { width: 200, height: 52 }); c.getContext('2d').drawImage(thumbOf(b), 0, 0); return c; }
+
+const packExtras = p => Object.keys(p.files).filter(n => !KNOWN(n) && !/Layout\.bin$/.test(n));
+async function exportPack(D) { const p = packOf(D), G = S.game, out = {}, rep = []; if (!fits(D)) throw Error(`"${D.name}" was made for ${label(p.ver)}. Convert it first.`);
+  const names = new Set(Object.keys(p.files)); if (p.ver) { names.add(MAIN); if (D.pos.x || D.pos.y) names.add(LAY); if (G.names.includes(MAIN.replace('Pes.', 'Pes2.')) && !p.files[MAIN.replace('Pes.', 'Pes2.')]) names.add(MAIN.replace('Pes.', 'Pes2.')); }
+  for (const n of names) { const mine = p.files[n]; if (!KNOWN(n) && !PK.isLayout(n)) { out[n] = mine; continue; } let t; try { t = await edited(D, n); } catch (e) { if (mine && !PK.isLayout(n) && !Object.keys(D.edit.pics).some(k => k.startsWith(n + '|')) && !(PK.isMain(n) && p.ver)) { out[n] = mine; rep.push([n, 'unchanged', mine.length]); continue; } throw e; }
+    if (!t) continue; const touchedNow = t.dirty.size || t.regs.some(r => r.dirty) || Object.values(t.clips).some(c => c.dirty); if (!touchedNow) { if (mine) { out[n] = mine; rep.push([n, 'unchanged', mine.length]); } continue; }
+    const raw = t.build(), bin = await PES.pack(raw), u = await readBack(t, raw, bin, n); if (PK.isMain(n)) wrongEdit(u, D, n); out[n] = bin; rep.push([n, 'changed', bin.length]); }
+  return { out, rep }; }
+/* do the finished files show the chosen colours? */
+function wrongEdit(t, D, n) { const c = PK.textColours(t); for (const k of ['names', 'score', 'added', 'clock']) { const w = D.edit.color[k]; if (w && SB.hex(w).some((v, i) => Math.abs(v - SB.hex(c[k])[i]) > (k === 'clock' ? 6 : 0))) throw Error(`${n}: the colour of "${k}" reads back differently`); } }
+
+const convert = S.convert = guard(async b => { const p = packOf(b), G = S.game, v = await packView(b); if (!v.t) throw Error('This scoreboard was built for an older game and cannot be converted.'); const same = p.ver === G.ver; say('Converting …'); await new Promise(r => setTimeout(r));
+  const n = PK.toDesign(v.t, free(b.name.slice(0, 28) + (same ? ' design' : ' ' + label(G.ver)))), main = new PES.Txp(await G.load(MAIN)), lay = new PES.Txp(await G.load(LAY)), m = PK.middle(main, lay, G.ver); n.pos = { x: Math.round((v.mid[0] - m[0]) * 20) / 20, y: Math.round((v.mid[1] - m[1]) * 20) / 20 }; n.from = { name: b.name, ver: p.ver };
+  mark(); n.comps = same ? [] : b.comps; n.isDefault = !same && b.isDefault; if (!same) { b.comps = []; b.isDefault = false; } S.boards.push(n); S.cur = S.boards.length - 1; S.hot = null; await withLogo(n); touched(); const lost = packExtras(p).filter(f => /\.usm$/i.test(f)).length; say(`${same ? 'New design made from' : 'Converted'} "${b.name}"${same ? '' : ' to ' + label(G.ver)}. Look at the clock and added time, then export.` + (lost ? ' The replay wipe film was not taken over.' : '')); return n; });
+
+/* ---- its settings ---- */
+let part = 'home', shown = {};
+function packControls(D) {
+  const p = packOf(D), v = S.view1 && S.view1.id === D.pack ? S.view1 : null, G = S.game, e = D.edit; if (!v || v.key !== JSON.stringify([D.pack, D.edit, D.pos, G.ver])) setTimeout(async () => { if (d() !== D) return; const k = JSON.stringify([D.edit, D.pos]); if (packControls.done === D.pack + k) return; packControls.done = D.pack + k; try { S.view1 = await packView(D); build(); } catch (x) { say(x.message, 1); } });
+  const other = p.ver === '2019' ? '2021' : '2019', ok = fits(D), info = el('p', { className: 'note' }, `Opened scoreboard, made for ${label(p.ver)}. ${Object.keys(p.files).length} files. Only what you change here is written again.`);
+  const conv = !p.ver ? null : ok ? el('div', { className: 'btns' }, el('button', { onclick: () => convert(D) }, 'Turn into a new design'), el('button', { onclick: () => { S.wantConvert = D; say(`Choose dt11_x64.cpk from the Data folder of PES ${other}.`); $('#file').click(); } }, `Convert to PES ${other}…`)) : el('div', { className: 'btns' }, el('button', { className: 'main', onclick: () => convert(D) }, `Convert to ${label(G.ver)}`));
+  const col = (l, k) => { const now = e.color[k] || v && v.col && v.col[k] || '#ffffff'; return row(l, el('input', { type: 'color', value: now, oninput: x => { mark('c' + k); e.color[k] = x.target.value; touched(1); }, onchange: () => build() }), e.color[k] ? el('button', { title: 'Back to the original colour', onclick: () => { mark(); e.color[k] = null; touched(); } }, 'Reset') : ''); };
+  const L = [info, conv, !ok && el('p', { className: 'note' }, `The open game file is ${label(G.ver)}, so this one is left out of the export until it is converted.`)];
+  if (p.ver) L.push(group('Place on screen', F.range('Left / right', 'pos.x', -300, 1500), F.range('Up / down', 'pos.y', -100, 1000)),
+    group('Move parts', el('p', { className: 'note' }, 'Names, score, clock, added time and emblem can also be dragged in the close-up.'), row('Part', el('select', { onchange: x => { part = x.target.value; build(); } }, ...Object.entries(PK.PARTS).map(([k, t]) => el('option', { value: k, selected: k === part }, t)))), F.range('Left / right', `edit.move.${part}.0`, -500, 500), F.range('Up / down', `edit.move.${part}.1`, -300, 300), el('div', { className: 'btns' }, el('button', { onclick: () => { mark(); e.move[part] = [0, 0]; touched(); } }, 'Put this part back'), el('button', { onclick: () => { mark(); e.move = PK.newEdit().move; touched(); } }, 'Put all back'))),
+    group('Colours and sizes', col('Names', 'names'), col('Score', 'score'), col('Added time', 'added'), col('Clock digits', 'clock'), v && v.size ? row('Score size', el('input', { type: 'range', min: .4, max: 1.1, step: .01, value: e.size ?? v.size, oninput: x => { mark('size'); e.size = +x.target.value; touched(1); } })) : null, F.check('Competition emblem', 'edit.emblem.show'), e.emblem.show && F.range('Emblem size', 'edit.emblem.scale', .3, 2, .05, pct)));
+  L.push(group('Pictures', gallery(D))); return L.filter(Boolean);
+}
+function gallery(D) { const p = packOf(D), files = Object.keys(p.files).filter(KNOWN), box = el('div', {}); if (!files.length) return box; const cur = files.includes(shown[p.id]) ? shown[p.id] : files.find(PK.isMain) || files[0], key = n => cur + '|' + n;
+  box.append(row('Screen', el('select', { onchange: x => { shown[p.id] = x.target.value; build(); } }, ...files.map(f => el('option', { value: f, selected: f === cur }, FILE[short(f)] || short(f))))), el('div', { className: 'btns' }, el('button', { onclick: guard(() => savePictures(D)) }, 'Save all pictures'), el('button', { onclick: () => $('#picsf').click() }, 'Load pictures')), el('p', { className: 'note' }, 'Save, change them in any paint program, and load them again under the same file name.')); const grid = el('div', { className: 'pics' }); box.append(grid);
+  edited(D, cur).then(t => { if (!t) return; const L = PK.pictures(t), orig = p.base[cur]; if (!L.length) grid.append(el('p', { className: 'note' }, 'This file has no pictures of its own.')); for (const x of PK.pictures(orig).sort((a, b) => (/texFont/.test(a.name) - /texFont/.test(b.name)) || (/-score-|socre/.test(b.name) - /-score-|socre/.test(a.name)) || b.w * b.h - a.w * a.h)) { const now = PK.cut(t, x.name), k = key(x.name), v = D.edit.pics[k], s = el('canvas', { width: 150, height: 58 }), g = s.getContext('2d'); if (now) { const z = Math.min(150 / now.width, 58 / now.height, 2); g.drawImage(now, 75 - now.width * z / 2, 29 - now.height * z / 2, now.width * z, now.height * z); }
+      const set = o => { mark(); if (o) D.edit.pics[k] = o; else delete D.edit.pics[k]; touched(); }; grid.append(el('div', { className: 'pic' + (v ? ' new' : '') }, s, el('div', {}, x.name.replace(/^(game2dPes|hudTexPes|MatchPlate|game2d|pauseMenu)-/, ''), el('br'), `${now ? now.width : x.w} × ${now ? now.height : x.h}`), el('button', { onclick: () => download(new Blob([pngOf(now)], { type: 'image/png' }), fileName(cur, x.name)) }, 'Save'), el('button', { onclick: () => { S.picFor = [D, k]; $('#picf').click(); } }, 'Replace'), v ? el('button', { onclick: () => set(null) }, 'Reset') : el('button', { onclick: () => set({ hide: true }) }, 'Hide'), v && v.id ? el('select', { ariaLabel: 'Size', onchange: q => set({ ...v, own: q.target.value === 'own' }) }, el('option', { value: 'fit', selected: !v.own }, 'Fit the old size'), el('option', { value: 'own', selected: !!v.own }, 'Its own size')) : '')); } }).catch(e => grid.append(el('p', { className: 'note' }, e.message)));
+  return box; }
+const fileName = (f, n) => short(f).replace(/\.bin$/, '') + '__' + n + '.png', pngOf = c => from64(c.toDataURL('image/png').split(',')[1]), pause = () => new Promise(r => setTimeout(r));
+async function savePictures(D) { const p = packOf(D), all = {}; for (const f of Object.keys(p.files).filter(KNOWN)) { const t = await edited(D, f).catch(() => null); if (t) say(`Saving the pictures of "${FILE[short(f)] || short(f)}" …`); await pause(); if (t) for (const x of PK.pictures(t)) all[fileName(f, x.name)] = pngOf(PK.cut(t, x.name)); } download(zip(all), D.name + ' pictures.zip'); say(`${Object.keys(all).length} pictures saved. Change the ones you want, then use "Load pictures".`); }
+/* files: [[name, dataURL]] */
+S.loadPictures = async (D, k, src) => { const p = packOf(D), i = await picture(src); if (Math.max(i.width, i.height) > 4096) throw Error('That picture is bigger than 4096 pixels.'); const id = uid(); p.pics[id] = src; const [f, n] = k.split('|'), c = PK.cut(await baseOf(p, f), n); if (!c) throw Error('That picture is not in this scoreboard.'); D.edit.pics[k] = { id, own: c.width !== i.width || c.height !== i.height ? Math.abs(i.width / i.height - c.width / c.height) > .02 : false }; await keepPack(p); return D.edit.pics[k]; };
+const dataUrl = f => new Promise((y, n) => { const r = new FileReader(); r.onload = () => y(r.result); r.onerror = () => n(r.error); r.readAsDataURL(f); });
+function packWire() { const open = f => guard(async e => { const l = [...e.target.files]; try { if (l.length) await f(l); } finally { e.target.value = ''; } });
+  $('#addfolder').onclick = () => $('#folderf').click(); $('#addzip').onclick = () => $('#zipf').click(); $('#folderf').onchange = open(l => S.addScoreboards(l.map(f => fileItem(f, f.webkitRelativePath)), 'Scoreboard')); $('#zipf').onchange = open(l => S.addFile(l[0]));
+  $('#picf').onchange = open(async l => { const [D, k] = S.picFor; mark(); const r = await S.loadPictures(D, k, await dataUrl(l[0])); touched(); say(r.own ? 'Replaced. Its shape is different, so it keeps its own size; you can change that below the picture.' : 'Replaced.'); });
+  $('#picsf').onchange = open(async l => { const D = d(), p = packOf(D), miss = []; let n = 0; mark(); for (const f of l) { const m = /^(\w+)__(.+?)( \(\d+\))?\.png$/i.exec(f.name), file = m && Object.keys(p.files).find(x => short(x) === m[1] + '.bin'); if (!file) { miss.push(f.name); continue; } const b = PK.cut(await baseOf(p, file), m[2]); if (!b) { miss.push(f.name); continue; } const url = await dataUrl(f), i = await picture(url), g = (c, s) => { c.width = b.width; c.height = b.height; const x = c.getContext('2d'); x.drawImage(s, 0, 0); return x.getImageData(0, 0, b.width, b.height).data; }; const old = PK.cut(await edited(D, file), m[2]); if (old && i.width === old.width && i.height === old.height) { b.width = old.width; b.height = old.height; const A = g(el('canvas'), i), B = g(el('canvas'), old); let same = true; for (let q = 0; q < A.length; q += 4) if (Math.max(Math.abs(A[q + 3] - B[q + 3]), A[q + 3] > 40 ? Math.max(Math.abs(A[q] - B[q]), Math.abs(A[q + 1] - B[q + 1]), Math.abs(A[q + 2] - B[q + 2])) : 0) > 4) { same = false; break; } if (same) continue; } await S.loadPictures(D, file + '|' + m[2], url); n++; } touched(); say(`${n} changed picture(s) loaded.` + (miss.length ? ` Not recognised: ${miss.slice(0, 3).join(', ')}. Keep the file names as they were saved.` : ''), miss.length > 0 && !n); }); }
+
+
+function restore(j) { S.boards = j.boards.map(b => PRESETS.make(b)).filter(b => !b.pack || S.packs.has(b.pack)); S.cur = Math.max(0, Math.min(j.cur, S.boards.length - 1)); }
+S.loading = (async () => { let j = null; try { const db = await idb(); j = await db.get('state', 'state'); const used = new Set(((j || {}).boards || []).map(b => b.pack)); for (const p of await db.all('packs')) if (used.has(p.id)) S.packs.set(p.id, p); else db.del('packs', p.id); } catch (e) { S.noStore = true; } try { if (!j) j = JSON.parse(localStorage.sbm); restore(j); } catch (e) { }
+  if (!S.boards.length) { S.boards = PRESETS.list.map(p => PRESETS.make(p)); S.boards[0].isDefault = true; S.boards.push(PRESETS.make({ name: 'Original', keep: true })); }
+  wire(); build(); S.ready = true; })();
+})();
+
+</script></body></html>
